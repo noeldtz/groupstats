@@ -1354,7 +1354,6 @@ calc_correlation <- function(data,
 #' @return data.frame, one row per pair: var1, var2, r, n, p, p.adj, p.adj.signif. For a square
 #'         matrix (y = NULL) both orders (a, b) and (b, a) are returned, with the same values, so
 #'         the table can be pivoted to a full matrix; the diagonal is left out.
-#' @inheritParams shared_params
 #' @export
 calc_cor_matrix <- function(x, y = NULL, method = "spearman", p.adj.method = "fdr", min_obs = 4) {
   x <- as.data.frame(x)
@@ -1400,7 +1399,6 @@ calc_cor_matrix <- function(x, y = NULL, method = "spearman", p.adj.method = "fd
 #' @param simulate.p.value TRUE for a Monte Carlo p-value (small expected counts).
 #' @param p.adj.method,p.adj.scope multiple-testing correction, see \link{groupstats}.
 #' @return one row per group: n, statistic, df, p, p.adj, p.adj.signif.
-#' @inheritParams shared_params
 #' @export
 calc_chisq <- function(data,
                        x_col, 

@@ -14,10 +14,10 @@ and the CAR T-cell PhD analysis pipeline.
 
 ```r
 install.packages("remotes")
-remotes::install_github("noeldtz/groupstats@v0.1.0")   # a fixed release: reproducible results
+remotes::install_github("noeldtz/groupstats@v0.2.0")   # a fixed release: reproducible results
 ```
 
-Install a tagged release (`@v0.1.0`), not the latest commit, so an analysis keeps
+Install a tagged release (`@v0.2.0`), not the latest commit, so an analysis keeps
 using the same version of the tests. `packageVersion("groupstats")` and
 `packageDescription("groupstats")$RemoteSha` show which version is installed.
 
@@ -45,10 +45,31 @@ uni_wilcox(cytokine_long, var_col = "variable", val_col = "value",
            group_col = "response", group_levels = c("NR", "CR"))
 ```
 
+## Significance brackets in plots
+
+The tests only compute statistics. `add_bracket_positions()` adds the bracket positions
+(`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for
+`ggpubr::stat_pvalue_manual()`. Each bracket starts just above the data between its own
+two groups, and brackets are only stacked where they overlap.
+
+```r
+res <- calc_kruskal(pop_stats, x_col = "timepoint", y_col = "percentage",
+                    grouping_cols = "population")
+pos <- add_bracket_positions(res, pop_stats, x_col = "timepoint", y_col = "percentage",
+                             facet_cols = "population", hide_ns = TRUE)
+ggplot(pop_stats, aes(timepoint, percentage)) + geom_boxplot() + facet_wrap(~population) +
+  ggpubr::stat_pvalue_manual(pos, label = "label", tip.length = 0.01)
+```
+
+Comparisons between dodged groups within each x level (e.g. responders vs non-responders
+per time point, `aes(fill = response)` with `position_dodge(0.8)`): test with
+`grouping_cols = "timepoint"` and use `fill_col = "response"`. For `scale_y_log10()`
+use `y_trans = "log10"`; for `facet_wrap(scales = "free_x")` use `free_x = TRUE`.
+
 ## Changing the functions
 
 1. Clone this repository and open `groupstats.Rproj`.
-2. Edit `R/statistics.R`; use `devtools::load_all()` to try the change in a session.
+2. Edit the files in `R/`; use `devtools::load_all()` to try the change in a session.
 3. `devtools::document()` (help pages and NAMESPACE), `devtools::test()`, `devtools::check()`.
 4. Raise `Version` in `DESCRIPTION`, add a line to `NEWS.md`, commit, and tag the release
    (`git tag v0.1.1 && git push --tags`).
