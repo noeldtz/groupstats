@@ -69,6 +69,7 @@
 #' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test
 #' @importFrom rstatix chisq_test doo add_significance adjust_pvalue
 #' @importFrom lme4 lmer glmer
+#' @importFrom pbkrtest KRmodcomp
 #' @importFrom stats p.adjust shapiro.test wilcox.test median sd IQR qnorm lm residuals
 #' @importFrom stats as.formula gaussian
 #' @importFrom utils txtProgressBar setTxtProgressBar capture.output

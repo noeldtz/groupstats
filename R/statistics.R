@@ -1173,8 +1173,8 @@ fit_emmeans_contrasts <- function(clean_data, fit_fun, x_col, y_col, baseline) {
 #' Linear mixed model comparison (repeated measures per subject)
 #'
 #' Fits y_col ~ x_col + confounders + (1 | id_col) separately per grouping_cols combination and
-#' compares the levels of x_col with emmeans (Kenward-Roger degrees of freedom when pbkrtest is
-#' installed). Use this when subjects contribute several observations per population, e.g.
+#' compares the levels of x_col with emmeans (Kenward-Roger degrees of freedom, via pbkrtest,
+#' a dependency of this package). Use this when subjects contribute several observations per population, e.g.
 #' multiple time points per patient. With one observation per subject use calc_anova/calc_ttest.
 #' Shared arguments are described in \link{groupstats}.
 #'

@@ -14,10 +14,10 @@ and the CAR T-cell PhD analysis pipeline.
 
 ```r
 install.packages("remotes")
-remotes::install_github("noeldtz/groupstats@v0.2.0")   # a fixed release: reproducible results
+remotes::install_github("noeldtz/groupstats@v0.2.1")   # a fixed release: reproducible results
 ```
 
-Install a tagged release (`@v0.2.0`), not the latest commit, so an analysis keeps
+Install a tagged release (`@v0.2.1`), not the latest commit, so an analysis keeps
 using the same version of the tests. `packageVersion("groupstats")` and
 `packageDescription("groupstats")$RemoteSha` show which version is installed.
 
@@ -68,7 +68,8 @@ use `y_trans = "log10"`; for `facet_wrap(scales = "free_x")` use `free_x = TRUE`
 
 ## Changing the functions
 
-1. Clone this repository and open `groupstats.Rproj`.
+1. Clone this repository, open `groupstats.Rproj` and install the development packages
+   once: `remotes::install_deps(dependencies = TRUE)` (adds ggplot2, ggpubr and testthat).
 2. Edit the files in `R/`; use `devtools::load_all()` to try the change in a session.
 3. `devtools::document()` (help pages and NAMESPACE), `devtools::test()`, `devtools::check()`.
 4. Raise `Version` in `DESCRIPTION`, add a line to `NEWS.md`, commit, and tag the release

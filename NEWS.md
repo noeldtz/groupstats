@@ -1,3 +1,9 @@
+# groupstats 0.2.1
+
+* pbkrtest is now a dependency (was suggested), so `calc_lmm()` always uses
+  Kenward-Roger degrees of freedom. Before, the degrees of freedom (and p-values)
+  depended on whether pbkrtest happened to be installed.
+
 # groupstats 0.2.0
 
 * New `add_bracket_positions()`: x and y positions of significance brackets for the

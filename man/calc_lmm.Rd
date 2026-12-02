@@ -45,8 +45,8 @@ one row per comparison: group1, group2, estimate (group1 - group2), se, conf.low
 }
 \description{
 Fits y_col ~ x_col + confounders + (1 | id_col) separately per grouping_cols combination and
-compares the levels of x_col with emmeans (Kenward-Roger degrees of freedom when pbkrtest is
-installed). Use this when subjects contribute several observations per population, e.g.
+compares the levels of x_col with emmeans (Kenward-Roger degrees of freedom, via pbkrtest,
+a dependency of this package). Use this when subjects contribute several observations per population, e.g.
 multiple time points per patient. With one observation per subject use calc_anova/calc_ttest.
 Shared arguments are described in \link{groupstats}.
 }
