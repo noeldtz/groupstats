@@ -1,0 +1,57 @@
+# groupstats
+
+Group comparisons for long-format, sample-level data (e.g. cell population
+percentages per patient). Every function takes a data frame with one row per
+observation and returns one row per comparison, with raw and multiple-testing
+corrected p-values (`p`, `p.adj`, `p.adj.signif`). The functions only compute
+statistics; plotting is left to the projects that use them.
+
+Used by the Nierkens lab's
+[flow cytometry analysis workflow](https://github.com/noeldtz/Nierkens_Flowcytometry_Analysis_WorkFlow)
+and the CAR T-cell PhD analysis pipeline.
+
+## Install
+
+```r
+install.packages("remotes")
+remotes::install_github("noeldtz/groupstats@v0.1.0")   # a fixed release: reproducible results
+```
+
+Install a tagged release (`@v0.1.0`), not the latest commit, so an analysis keeps
+using the same version of the tests. `packageVersion("groupstats")` and
+`packageDescription("groupstats")$RemoteSha` show which version is installed.
+
+## Which test to use
+
+|                          | independent groups                   | same subjects (paired / repeated)          |
+|--------------------------|--------------------------------------|--------------------------------------------|
+| 2 groups, continuous     | `uni_wilcox`, `calc_ttest`           | `uni_wilcox` / `calc_ttest` (`paired = TRUE`) |
+| ≥3 groups, continuous    | `calc_kruskal`, `calc_anova`         | `calc_friedman`, `calc_lmm`                |
+| ordered groups (trend)   | `calc_jonckheere` (continuous), `calc_prop_trend` (binary) |                      |
+| categorical              | `uni_binary_cat` (Fisher, 2 groups), `calc_chisq` | `calc_mcnemar` (binary, 2 levels) |
+| counts, repeated         |                                      | `calc_glmm`                                |
+| correlation              | `calc_correlation`, `calc_cor_matrix` |                                           |
+
+`?groupstats` describes the arguments shared by the `calc_*` functions
+(`x_col`, `y_col`, `grouping_cols`, `baseline`, `p.adj.method`, `p.adj.scope`);
+each function has its own help page.
+
+```r
+library(groupstats)
+calc_ttest(pop_stats, x_col = "group", y_col = "percentage", grouping_cols = "population")
+calc_lmm(pop_stats, x_col = "timepoint", y_col = "percentage", id_col = "patient_id",
+         grouping_cols = "population", baseline = "pre-CART")
+uni_wilcox(cytokine_long, var_col = "variable", val_col = "value",
+           group_col = "response", group_levels = c("NR", "CR"))
+```
+
+## Changing the functions
+
+1. Clone this repository and open `groupstats.Rproj`.
+2. Edit `R/statistics.R`; use `devtools::load_all()` to try the change in a session.
+3. `devtools::document()` (help pages and NAMESPACE), `devtools::test()`, `devtools::check()`.
+4. Raise `Version` in `DESCRIPTION`, add a line to `NEWS.md`, commit, and tag the release
+   (`git tag v0.1.1 && git push --tags`).
+5. In each project that uses it: install the new tag and record it (e.g. `renv.lock`).
+
+Results of an analysis only change when a project installs a new version.

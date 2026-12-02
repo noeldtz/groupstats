@@ -1,0 +1,98 @@
+#' groupstats: group comparisons for sample-level data
+#'
+#' Every calc_* function takes a long-format data frame with one row per observation
+#' (typically one row per sample x population) and returns one row per comparison (columns
+#' group1, group2, p, p.adj, p.adj.signif). These functions only compute statistics: positions
+#' of significance brackets and other plotting details belong to the plotting functions.
+#'
+#' @section Which test to use:
+#' \preformatted{
+#'                          independent groups               same subjects (paired / repeated)
+#'   2 groups, continuous   uni_wilcox, calc_ttest           uni_wilcox / calc_ttest (paired = TRUE)
+#'   >=3 groups, continuous calc_kruskal, calc_anova         calc_friedman, calc_lmm
+#'   ordered groups (trend) calc_jonckheere (continuous),
+#'                          calc_prop_trend (binary)
+#'   categorical            uni_binary_cat (Fisher, 2 groups), calc_mcnemar (binary, 2 levels)
+#'                          calc_chisq
+#'   correlation            calc_correlation, calc_cor_matrix
+#'
+#'   calc_ttest       two or more groups, pairwise t-tests (Welch; paired possible)
+#'   uni_wilcox       two groups, many variables, non-parametric (Wilcoxon rank-sum or paired
+#'                    signed-rank): results table with fold change, medians, odds ratio.
+#'                    Own argument names (var_col / val_col / group_col); see its documentation
+#'   uni_binary_cat   two groups, many categorical variables: Fisher's exact test with odds
+#'                    ratio (same arguments as uni_wilcox); better than calc_chisq for small groups
+#'   calc_anova       one-way ANOVA (classic, or Welch's with var.equal = FALSE) plus pairwise
+#'                    comparisons
+#'   calc_kruskal     non-parametric alternative to calc_anova: Kruskal-Wallis per group plus
+#'                    pairwise Dunn's tests
+#'   calc_friedman    the same subjects at >=3 levels (e.g. time points), non-parametric:
+#'                    Friedman test plus pairwise Wilcoxon signed-rank tests
+#'   calc_jonckheere  trend of a continuous outcome over ordered groups (Jonckheere-Terpstra)
+#'   calc_prop_trend  trend of a proportion over ordered groups (Cochran-Armitage)
+#'   calc_lmm         linear mixed model, for repeated measures per subject (random intercept)
+#'   calc_glmm        generalised mixed model (e.g. counts with poisson())
+#'   calc_mcnemar     a binary outcome in the same subjects at two levels (McNemar)
+#'   calc_correlation correlation between two numeric columns
+#'   calc_cor_matrix  correlation matrix (every pair of variables) as a table with p-values
+#'   calc_chisq       chi-square test between two categorical columns (independent rows only!)
+#' }
+#'
+#' @section Arguments shared by most calc_* functions:
+#' \describe{
+#'   \item{data}{data frame in long format.}
+#'   \item{x_col}{name of the grouping column to compare (e.g. "group", "timepoint").}
+#'   \item{y_col}{name of the numeric outcome column (e.g. "percentage").}
+#'   \item{grouping_cols}{column(s) to run the test separately for, e.g. "population".
+#'     Default NULL (one test over all rows).}
+#'   \item{baseline}{level of x_col to compare every other level against. NULL = all pairs.}
+#'   \item{p.adj.method}{any method of p.adjust(): "fdr" (default), "holm", "bonferroni",
+#'     "none", ...}
+#'   \item{p.adj.scope}{"all" (default): correct over every comparison in the result (all
+#'     populations x all comparisons). "group": correct within each grouping_cols combination
+#'     only. See \code{\link{adjust_p_values}}.}
+#' }
+#'
+#' @section Output:
+#' Common output columns: group1, group2, p (raw), p.adj, p.adj.signif, and where available
+#' statistic, df, estimate, and normality_ok / homogeneity_ok assumption flags.
+#' Column names with spaces (e.g. "ALL status before LD") work in all calc_* functions except
+#' calc_lmm / calc_glmm, which need syntactic names.
+#'
+#' @keywords internal
+"_PACKAGE"
+
+#' @importFrom dplyr %>% group_by across all_of mutate ungroup select arrange rename
+#' @importFrom dplyr left_join bind_rows bind_cols group_modify n_distinct distinct if_all
+#' @importFrom rlang .data
+#' @importFrom tibble tibble
+#' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test
+#' @importFrom rstatix chisq_test doo add_significance adjust_pvalue
+#' @importFrom lme4 lmer glmer
+#' @importFrom stats p.adjust shapiro.test wilcox.test median sd IQR qnorm lm residuals
+#' @importFrom stats as.formula gaussian
+#' @importFrom utils txtProgressBar setTxtProgressBar capture.output
+NULL
+
+#' Arguments shared by the calc_* functions
+#'
+#' @param data          data frame in long format (one row per observation).
+#' @param x_col         name of the grouping column to compare (e.g. "group", "timepoint").
+#' @param y_col         name of the outcome column (e.g. "percentage").
+#' @param grouping_cols column(s) to run the test separately for, e.g. "population".
+#'                      NULL (default) = one test over all rows.
+#' @param p.adj.method  any method of p.adjust(): "fdr" (default), "holm", "bonferroni",
+#'                      "none", ...
+#' @param p.adj.scope   "all" (default): correct over every comparison in the result (all
+#'                      groups x all comparisons). "group": correct within each grouping_cols
+#'                      combination only. See \code{\link{adjust_p_values}}.
+#' @name shared_params
+#' @keywords internal
+NULL
+
+# Column names used inside dplyr / rstatix pipelines (non-standard evaluation)
+utils::globalVariables(c(
+  ".", ".complete", ".group", ".n_levels_total", ".value", "df", "dummy_var", "group",
+  "group1", "group2", "homogeneity_ok", "n", "normality_ok", "p", "p-value", "statistic",
+  "value", "var1", "var2", "variable"
+))

@@ -1,0 +1,7 @@
+.Rproj.user
+.Rhistory
+.RData
+.Rdata
+.httr-oauth
+*.Rcheck/
+*.tar.gz

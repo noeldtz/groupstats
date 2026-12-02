@@ -1,0 +1,5 @@
+^LICENSE\.md$
+^README\.md$
+^NEWS\.md$
+^\.Rproj\.user$
+^.*\.Rproj$
