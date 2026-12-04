@@ -2,8 +2,8 @@
 #'
 #' Every calc_* function takes a long-format data frame with one row per observation
 #' (typically one row per sample x population) and returns one row per comparison (columns
-#' group1, group2, p, p.adj, p.adj.signif). These functions only compute statistics: positions
-#' of significance brackets and other plotting details belong to the plotting functions.
+#' group1, group2, p, p.adj, p.adj.signif). These functions only compute statistics;
+#' plot_group_boxplot() draws their results.
 #'
 #' @section Which test to use:
 #' \preformatted{
@@ -64,6 +64,9 @@
 
 #' @importFrom dplyr %>% group_by across all_of mutate ungroup select arrange rename
 #' @importFrom dplyr left_join bind_rows bind_cols group_modify n_distinct distinct if_all
+#' @importFrom ggplot2 ggplot aes geom_boxplot geom_line geom_point position_dodge position_jitter
+#' @importFrom ggplot2 position_jitterdodge scale_y_continuous scale_fill_manual scale_colour_manual
+#' @importFrom ggplot2 expansion labs theme theme_minimal element_text element_blank facet_wrap ggsave
 #' @importFrom rlang .data
 #' @importFrom tibble tibble
 #' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test

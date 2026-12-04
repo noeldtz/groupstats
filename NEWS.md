@@ -1,3 +1,10 @@
+# groupstats 0.4.0
+
+* New `plot_group_boxplot()`: boxplots with significance brackets from a test result, for groups,
+  repeated measurements (`id_col`) and groups within each x level (`fill_col`). Moved from the CAR
+  T-cell PhD analysis pipeline. ggplot2 and ggpubr are now dependencies.
+* No changes to the statistics.
+
 # groupstats 0.3.0
 
 * `uni_binary_cat()`: `baseline_group = "one_vs_rest"` gives an odds ratio for each category

@@ -3,8 +3,8 @@
 Group comparisons for long-format, sample-level data (e.g. cell population
 percentages per patient). Every function takes a data frame with one row per
 observation and returns one row per comparison, with raw and multiple-testing
-corrected p-values (`p`, `p.adj`, `p.adj.signif`). The functions only compute
-statistics; plotting is left to the projects that use them.
+corrected p-values (`p`, `p.adj`, `p.adj.signif`). The tests only compute statistics;
+`plot_group_boxplot()` draws their results and runs no tests itself.
 
 Used by the Nierkens lab's
 [flow cytometry analysis workflow](https://github.com/noeldtz/Nierkens_Flowcytometry_Analysis_WorkFlow)
@@ -45,9 +45,16 @@ uni_wilcox(cytokine_long, var_col = "variable", val_col = "value",
            group_col = "response", group_levels = c("NR", "CR"))
 ```
 
-## Significance brackets in plots
+## Plots
 
-The tests only compute statistics. `add_bracket_positions()` adds the bracket positions
+```r
+res <- calc_lmm(pop_stats, x_col = "timepoint", y_col = "percentage", id_col = "patient_id",
+                grouping_cols = "population")
+plot_group_boxplot(pop_stats, x_col = "timepoint", y_col = "percentage", facet_col = "population",
+                   stats = res, id_col = "patient_id", hide_ns = TRUE, file = "populations.png")
+```
+
+For other plots, `add_bracket_positions()` adds the bracket positions
 (`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for
 `ggpubr::stat_pvalue_manual()`. Each bracket starts just above the data between its own
 two groups, and brackets are only stacked where they overlap.

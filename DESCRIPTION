@@ -1,6 +1,6 @@
 Package: groupstats
 Title: Group Comparisons for Sample-Level Data
-Version: 0.3.0
+Version: 0.4.0
 Authors@R:
     person("Noel", "Dautzenberg", role = c("aut", "cre"),
            email = "n.m.m.dautzenberg-2@prinsesmaximacentrum.nl")
@@ -8,7 +8,8 @@ Description: Statistical tests between groups for long-format sample-level data
     (e.g. cell population percentages per patient): t-tests, Wilcoxon, ANOVA,
     Kruskal-Wallis, Friedman, trend tests, Fisher, McNemar, chi-square, linear and
     generalised mixed models and correlations. Every function returns one row per
-    comparison with raw and multiple-testing corrected p-values.
+    comparison with raw and multiple-testing corrected p-values. Boxplots show
+    these results with significance brackets.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = FALSE)
@@ -20,6 +21,8 @@ Imports:
     DescTools,
     dplyr (>= 1.1.0),
     emmeans,
+    ggplot2,
+    ggpubr,
     lme4,
     openxlsx,
     pbkrtest,
@@ -30,8 +33,6 @@ Imports:
     tidyr,
     utils
 Suggests:
-    ggplot2,
-    ggpubr,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 URL: https://github.com/noeldtz/groupstats
