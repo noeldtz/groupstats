@@ -12,8 +12,8 @@ plot_volcano(
   p_thresh = 0.05,
   fc_thresh = 0.5,
   filename = NULL,
-  plot_width = 150,
-  plot_height = 150,
+  plot_width = NULL,
+  plot_height = NULL,
   title = "Volcano Plot",
   xlab = "log2 fold-change",
   ylab = "-log10 (p-value)",
@@ -29,7 +29,7 @@ plot_volcano(
 
 \item{filename}{optional file to save the plot in (the folder is created if needed).}
 
-\item{plot_width, plot_height, res}{size (mm) and resolution.}
+\item{plot_width, plot_height, res}{size (mm; NULL = from the number of labelled variables) and resolution.}
 
 \item{title, xlab, ylab}{labels.}
 }

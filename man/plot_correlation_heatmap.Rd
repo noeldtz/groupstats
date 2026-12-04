@@ -10,8 +10,8 @@ plot_correlation_heatmap(
   title = NULL,
   legend_name = "Spearman\\ncorrelation",
   cluster = TRUE,
-  width = 220,
-  height = 200,
+  width = NULL,
+  height = NULL,
   res = 150
 )
 }
@@ -26,7 +26,7 @@ plot_correlation_heatmap(
 
 \item{cluster}{TRUE = cluster rows and columns.}
 
-\item{width, height, res}{size (mm) and resolution.}
+\item{width, height, res}{size (mm; NULL = from the number of rows and columns and their names) and resolution.}
 }
 \value{
 the Heatmap (invisibly).

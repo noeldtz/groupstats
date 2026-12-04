@@ -22,8 +22,8 @@ plot_group_boxplot(
   facet_scales = "free",
   palette = NULL,
   file = NULL,
-  width = 200,
-  height = 150,
+  width = NULL,
+  height = NULL,
   dpi = 300,
   step = 0.08,
   hide_ns = FALSE
@@ -59,7 +59,8 @@ so one palette can be shared by all figures of a project.}
 
 \item{file}{optional file to save the plot in (the folder is created if needed).}
 
-\item{width, height, dpi}{size (mm) and resolution of the file.}
+\item{width, height, dpi}{size (mm) and resolution of the file. NULL = calculated from the number of
+groups, panels and stacked brackets, and the size of the labels and legend.}
 
 \item{step}{vertical distance between stacked brackets, as a fraction of the y range.}
 

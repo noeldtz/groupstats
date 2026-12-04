@@ -18,8 +18,8 @@ plot_composition(
   ylab = NULL,
   legend = part_col,
   file = NULL,
-  width = 120,
-  height = 120,
+  width = NULL,
+  height = NULL,
   dpi = 300
 )
 }
@@ -44,7 +44,7 @@ plot_composition(
 
 \item{file}{optional file to save the plot in (the folder is created if needed).}
 
-\item{width, height, dpi}{size (mm) and resolution of the file.}
+\item{width, height, dpi}{size (mm; NULL = from the number of bars and panels) and resolution of the file.}
 }
 \value{
 the ggplot object (invisibly); its data are the summarised values (.mean).

@@ -4,9 +4,66 @@
 # The plots run no tests: they draw results they are given.
 # =============================================================================================
 
-#' Save a ggplot; creates the folder. Sizes in mm.
+#' Size (mm) a ggplot needs: its panels plus the measured axes, strips, titles and legends
+#'
+#' @param panel width and height (mm) of one panel. Panels are widened if a strip label needs it.
+#' @return c(width, height).
 #' @noRd
-save_plot <- function(p, file, width, height, dpi = 300) {
+plot_size <- function(p, panel) {
+  # measuring text needs a graphics device; without one R would write Rplots.pdf
+  current <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off()
+    if (current > 1) grDevices::dev.set(current)
+  })
+  mm_w <- function(u) grid::convertWidth(u, "mm", valueOnly = TRUE)
+  mm_h <- function(u) grid::convertHeight(u, "mm", valueOnly = TRUE)
+  text_width <- function(label, size, face = "plain") {
+    if (length(label) == 0) return(0)
+    max(mm_w(do.call(grid::unit.c, lapply(as.character(label), function(l) {
+      grid::grobWidth(grid::textGrob(l, gp = grid::gpar(fontsize = size, fontface = face)))
+    }))))
+  }
+
+  suppressWarnings({   # saving the plot gives the same warnings
+    built <- ggplot2::ggplot_build(p)
+    g <- ggplot2::ggplot_gtable(built)
+    facets <- names(p$facet$params$facets)
+    strips <- unlist(lapply(built$layout$layout[facets], as.character))
+    panel[1] <- max(panel[1], text_width(strips, 10) + 4)
+
+    # panels have a relative size ("null"), everything around them a fixed size
+    relative_w <- grid::unitType(g$widths) == "null"
+    relative_h <- grid::unitType(g$heights) == "null"
+    width <- sum(mm_w(g$widths[!relative_w])) + sum(relative_w) * panel[1]
+    height <- sum(mm_h(g$heights[!relative_h])) + sum(relative_h) * panel[2]
+
+    # a legend or title can be larger than the panels
+    legends <- g$grobs[grepl("^guide-box", g$layout$name)]
+    legends <- legends[vapply(legends, inherits, logical(1), "gtable")]
+    for (l in legends) {
+      width <- max(width, sum(mm_w(l$widths)) + 5)
+      height <- max(height, sum(mm_h(l$heights)) + 5)
+    }
+    around <- sum(mm_w(g$widths[seq_len(which(relative_w)[1] - 1)]))   # titles start at the first panel
+    width <- max(width, around + 5 + text_width(p$labels$title, 14.4, "bold"),
+                 around + 5 + text_width(p$labels$subtitle, 12))
+  })
+  ceiling(c(width, height))
+}
+
+#' Save a ggplot; creates the folder. Sizes in mm.
+#'
+#' @param width,height NULL = the size the plot needs (plot_size()), at least min_size.
+#' @param panel,min_size width and height: of one panel, and the smallest size of the file.
+#' @noRd
+save_plot <- function(p, file, width, height, dpi = 300, panel = c(100, 80), min_size = c(80, 80)) {
+  if (is.null(width) || is.null(height)) {
+    size <- pmax(plot_size(p, panel), min_size)
+    if (is.null(width)) width <- size[1]
+    if (is.null(height)) height <- size[2]
+  }
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
   ggsave(file, plot = p, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE)
 }
@@ -48,7 +105,7 @@ select_effects <- function(results_df, var_col, val_col, include_by, top_n_vars,
 #' @param include_by column that decides which rows are shown; NULL = the largest effects, in
 #'                   either direction.
 #' @param filename   optional file to save the plot in (the folder is created if needed).
-#' @param plot_width,plot_height size in mm; plot_height NULL = from the number of variables.
+#' @param plot_width,plot_height size in mm; NULL = calculated from the labels and the number of variables.
 #' @param title,subtitle,xlab,ylab labels.
 #' @return the ggplot object (invisibly); NULL if there is nothing to plot.
 #' @examples
@@ -59,7 +116,7 @@ select_effects <- function(results_df, var_col, val_col, include_by, top_n_vars,
 plot_forest <- function(results_df, var_col, val_col, error_min_col, error_max_col,
                         colour_col = NULL, colour_vals = NULL, facet_col = NULL,
                         x_log_scale = TRUE, top_n_vars = 30, include_by = NULL, baseline = 1,
-                        filename = NULL, plot_width = 150, plot_height = NULL,
+                        filename = NULL, plot_width = NULL, plot_height = NULL,
                         title = NULL, subtitle = NULL, xlab = NULL, ylab = NULL) {
   df <- select_effects(results_df, var_col, val_col, include_by, top_n_vars, baseline, x_log_scale, decreasing = TRUE)
   if (nrow(df) == 0) {
@@ -83,7 +140,7 @@ plot_forest <- function(results_df, var_col, val_col, error_min_col, error_max_c
   if (x_log_scale) p <- p + scale_x_log10()
 
   if (is.null(plot_height)) plot_height <- max(100, nrow(df) * 6.35)
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height)
+  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, min_size = c(150, 100))
   invisible(p)
 }
 
@@ -100,7 +157,7 @@ plot_forest <- function(results_df, var_col, val_col, error_min_col, error_max_c
 plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colour_vals = NULL, facet_col = NULL,
                           baseline = NULL, x_log_scale = FALSE, top_n_vars = 30, include_by = NULL,
                           label_values = FALSE, digits = 2,
-                          filename = NULL, plot_width = 150, plot_height = NULL,
+                          filename = NULL, plot_width = NULL, plot_height = NULL,
                           title = NULL, subtitle = NULL, xlab = NULL, ylab = NULL) {
   if (is.null(baseline)) baseline <- if (x_log_scale) 1 else 0
   df <- select_effects(results_df, var_col, val_col, include_by, top_n_vars, baseline, x_log_scale, decreasing = FALSE)
@@ -139,7 +196,7 @@ plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colou
   p <- p + x_scale(expand = expansion(mult = 0.15))
 
   if (is.null(plot_height)) plot_height <- max(100, nrow(df) * 6.35)
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height)
+  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, min_size = c(150, 100))
   invisible(p)
 }
 
@@ -153,12 +210,12 @@ plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colou
 #' @param var_col,val_col,pvalue_col columns with the variable names, the effect and the p-value.
 #' @param p_thresh,fc_thresh thresholds for the p-value and the absolute effect.
 #' @param filename   optional file to save the plot in (the folder is created if needed).
-#' @param plot_width,plot_height,res size (mm) and resolution.
+#' @param plot_width,plot_height,res size (mm; NULL = from the number of labelled variables) and resolution.
 #' @param title,xlab,ylab labels.
 #' @return the ggplot object (invisibly); NULL if there is nothing to plot.
 #' @export
 plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", pvalue_col = "p_adjusted_fdr",
-                         p_thresh = 0.05, fc_thresh = 0.5, filename = NULL, plot_width = 150, plot_height = 150,
+                         p_thresh = 0.05, fc_thresh = 0.5, filename = NULL, plot_width = NULL, plot_height = NULL,
                          title = "Volcano Plot", xlab = "log2 fold-change", ylab = "-log10 (p-value)", res = 300) {
   df <- as.data.frame(results_df)
   df <- df[is.finite(df[[val_col]]) & !is.na(df[[pvalue_col]]), , drop = FALSE]
@@ -189,7 +246,8 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
                                 colour = "black", box.padding = 0.3, segment.color = "grey",
                                 max.overlaps = Inf, size = 3.5, seed = 2024)
   }
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, res)
+  side <- max(120, 27 * sqrt(nrow(highlighted)))   # labels cover about a quarter of the panel
+  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, res, c(side, side), c(150, 150))
   invisible(p)
 }
 
@@ -208,7 +266,7 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
 #' @param palette  colours of the parts; NULL = ggplot2 colours.
 #' @param title,xlab,ylab,legend labels.
 #' @param file     optional file to save the plot in (the folder is created if needed).
-#' @param width,height,dpi size (mm) and resolution of the file.
+#' @param width,height,dpi size (mm; NULL = from the number of bars and panels) and resolution of the file.
 #' @return the ggplot object (invisibly); its data are the summarised values (.mean).
 #' @examples
 #' d <- data.frame(tp = rep(c("t0", "t1"), each = 4), cell = c("T", "B"),
@@ -218,7 +276,7 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
 plot_composition <- function(data, x_col, y_col, part_col, facet_col = NULL, agg_fun = mean,
                              position = c("stack", "fill"), palette = NULL,
                              title = NULL, xlab = "", ylab = NULL, legend = part_col,
-                             file = NULL, width = 120, height = 120, dpi = 300) {
+                             file = NULL, width = NULL, height = NULL, dpi = 300) {
   position <- match.arg(position)
   if (is.null(ylab)) ylab <- if (position == "fill") "Proportion (%)" else y_col
   means <- as.data.frame(data) %>%
@@ -234,7 +292,8 @@ plot_composition <- function(data, x_col, y_col, part_col, facet_col = NULL, agg
   if (position == "fill") p <- p + scale_y_continuous(labels = function(x) 100 * x)
   if (!is.null(palette)) p <- p + scale_fill_manual(values = palette)
   if (!is.null(facet_col)) p <- p + facet_wrap(facet_col)
-  if (!is.null(file)) save_plot(p, file, width, height, dpi)
+  panel <- c(max(40, n_distinct(means[[x_col]]) * 10), 75)
+  if (!is.null(file)) save_plot(p, file, width, height, dpi, panel)
   invisible(p)
 }
 
@@ -251,12 +310,12 @@ plot_composition <- function(data, x_col, y_col, part_col, facet_col = NULL, agg
 #' @param p_value       number, or text for the subtitle.
 #' @param xlab,ylab     axis labels.
 #' @param filename      optional file to save the plot in (the folder is created if needed).
-#' @param width_mm,height_mm size; width_mm NULL = from the number of bars.
+#' @param width_mm,height_mm size; NULL = calculated from the number of bars and the labels.
 #' @return the ggplot object (invisibly).
 #' @export
 plot_contingency_barplot <- function(data, cluster_col, outcome_col, color_palette = NULL, title = NULL,
                                      p_value = NULL, xlab = cluster_col, ylab = "Percentage (%)",
-                                     filename = NULL, width_mm = NULL, height_mm = 120) {
+                                     filename = NULL, width_mm = NULL, height_mm = NULL) {
   counts <- as.data.frame(data) %>%
     dplyr::count(across(all_of(c(cluster_col, outcome_col))), name = ".n") %>%
     group_by(across(all_of(cluster_col))) %>%
@@ -275,6 +334,6 @@ plot_contingency_barplot <- function(data, cluster_col, outcome_col, color_palet
           plot.subtitle = element_text(face = "italic", size = 10, colour = "grey30"))
   if (!is.null(color_palette)) p <- p + scale_fill_manual(values = color_palette)
   if (is.null(width_mm)) width_mm <- max(100, n_distinct(counts[[cluster_col]]) * 15 + 40)
-  if (!is.null(filename)) save_plot(p, filename, width_mm, height_mm)
+  if (!is.null(filename)) save_plot(p, filename, width_mm, height_mm, min_size = c(100, 120))
   invisible(p)
 }

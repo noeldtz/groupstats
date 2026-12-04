@@ -203,11 +203,11 @@ plot_heatmap_long_df <- function(data, value_col, heatmap_row_var, heatmap_col_v
 #' @param title       optional title.
 #' @param legend_name title of the colour legend.
 #' @param cluster     TRUE = cluster rows and columns.
-#' @param width,height,res size (mm) and resolution.
+#' @param width,height,res size (mm; NULL = from the number of rows and columns and their names) and resolution.
 #' @return the Heatmap (invisibly).
 #' @export
 plot_correlation_heatmap <- function(cor_table, file = NULL, title = NULL, legend_name = "Spearman\ncorrelation",
-                                     cluster = TRUE, width = 220, height = 200, res = 150) {
+                                     cluster = TRUE, width = NULL, height = NULL, res = 150) {
   need_heatmap_packages()
   cor_table <- as.data.frame(cor_table)
   rows <- unique(cor_table$var1)
@@ -229,17 +229,28 @@ plot_correlation_heatmap <- function(cor_table, file = NULL, title = NULL, legen
     r, name = legend_name, col = circlize::colorRamp2(c(-1, 0, 1), c("blue", "white", "red")),
     column_title = title, column_names_rot = 45, cluster_rows = cluster, cluster_columns = cluster,
     rect_gp = grid::gpar(col = "white", lwd = 0.5),
-    row_names_max_width = ComplexHeatmap::max_text_width(rows, gp = grid::gpar(fontsize = 10)),
+    row_names_max_width = ComplexHeatmap::max_text_width(rows, gp = grid::gpar(fontsize = 12)),
     cell_fun = function(j, i, x, y, width, height, fill) {
       grid::grid.text(stars[i, j], x, y, gp = grid::gpar(fontsize = 12, fontface = "bold", col = "black"))
     },
-    heatmap_legend_param = list(title_position = "topcenter", direction = "vertical"))
+    heatmap_legend_param = list(title_position = "topleft", direction = "vertical"))
   signif_legend <- ComplexHeatmap::Legend(labels = c("p.adj < 0.05", "p.adj < 0.01", "p.adj < 0.001"),
                                           title = "Significance", type = "points", pch = c("*", "**", "***"),
                                           direction = "vertical", border = FALSE, background = "transparent")
   if (!is.null(file)) {
+    text_mm <- function(x, size) {
+      grid::convertWidth(ComplexHeatmap::max_text_width(x, gp = grid::gpar(fontsize = size)), "mm", valueOnly = TRUE)
+    }
+    left <- max(2, 0.71 * text_mm(cols, 12) - 10)   # the slanted column names stick out on the left
+    # cells of 8 mm, plus the names, dendrograms and (on the right) the legends
+    if (is.null(width)) {
+      body <- max(length(cols) * 8, if (is.null(title)) 0 else text_mm(title, 14))
+      width <- ceiling(max(100, body + left + text_mm(rows, 12) + 60))
+    }
+    if (is.null(height)) height <- ceiling(max(100, length(rows) * 8 + 0.71 * text_mm(cols, 12) + 30))
     save_heatmap(ht, file, width, height, res, heatmap_legend_side = "right", annotation_legend_side = "right",
-                 annotation_legend_list = list(signif_legend), merge_legends = TRUE)
+                 annotation_legend_list = list(signif_legend), merge_legends = TRUE,
+                 padding = grid::unit(c(2, left, 2, 2), "mm"))
   }
   invisible(ht)
 }

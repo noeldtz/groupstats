@@ -18,7 +18,7 @@ plot_lollipop(
   label_values = FALSE,
   digits = 2,
   filename = NULL,
-  plot_width = 150,
+  plot_width = NULL,
   plot_height = NULL,
   title = NULL,
   subtitle = NULL,
@@ -54,7 +54,7 @@ either direction.}
 
 \item{filename}{optional file to save the plot in (the folder is created if needed).}
 
-\item{plot_width, plot_height}{size in mm; plot_height NULL = from the number of variables.}
+\item{plot_width, plot_height}{size in mm; NULL = calculated from the labels and the number of variables.}
 
 \item{title, subtitle, xlab, ylab}{labels.}
 }

@@ -39,3 +39,33 @@ test_that("a contingency barplot gives percentages per group", {
   d <- data.frame(g = c("a", "a", "a", "a", "b"), o = c("x", "x", "x", "y", "y"))
   expect_equal(plot_contingency_barplot(d, "g", "o", p_value = 0.03)$data$.pct, c(75, 25, 100))
 })
+
+png_mm <- function(file, dpi) {   # width and height of a png file
+  px <- as.integer(readBin(file, "raw", 24)[17:24])
+  c(sum(px[1:4] * 256^(3:0)), sum(px[5:8] * 256^(3:0))) / dpi * 25.4
+}
+
+test_that("the size of a plot follows from its content, unless it is given", {
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file))
+  d <- expand.grid(id = 1:5, x = letters[1:10], panel = paste("panel", 1:9))
+  d$y <- seq_len(nrow(d)) %% 7
+  size <- function(data, ...) {
+    plot_group_boxplot(data, "x", "y", file = file, dpi = 50, ...)
+    png_mm(file, 50)
+  }
+  one <- d[d$panel == "panel 1", ]
+  small <- size(one[one$x %in% c("a", "b"), ])
+  expect_gt(size(one)[1], small[1])
+  expect_true(all(size(d, facet_col = "panel") > 2 * size(one) * 0.9))
+  expect_equal(size(one, width = 200, height = 150), c(200, 150), tolerance = 0.01)
+  expect_equal(size(one, width = 200)[1], 200, tolerance = 0.01)
+})
+
+test_that("calculating the size leaves the open graphics device as it was", {
+  grDevices::pdf(NULL)
+  mine <- grDevices::dev.cur()
+  on.exit(grDevices::dev.off(mine))
+  plot_size(ggplot2::ggplot(), c(50, 50))
+  expect_equal(grDevices::dev.cur(), mine)
+})

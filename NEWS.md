@@ -1,3 +1,11 @@
+# groupstats 0.5.0
+
+* All plots calculate the size of their file (mm) when no width or height is given, from the number
+  of groups, panels and brackets and the size of the labels and legend. Before, several plots had a
+  fixed default size. A width or height that is given is used as before.
+* `plot_correlation_heatmap()`: row names no longer run into the legend, and column names are no longer
+  cut off on the left.
+
 # groupstats 0.4.0
 
 * New `plot_group_boxplot()`: boxplots with significance brackets from a test result, for groups,

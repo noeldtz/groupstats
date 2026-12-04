@@ -37,7 +37,8 @@
 #' @param palette   colours of the groups. A named palette is only used when it has every group,
 #'                  so one palette can be shared by all figures of a project.
 #' @param file      optional file to save the plot in (the folder is created if needed).
-#' @param width,height,dpi size (mm) and resolution of the file.
+#' @param width,height,dpi size (mm) and resolution of the file. NULL = calculated from the number of
+#'                  groups, panels and stacked brackets, and the size of the labels and legend.
 #' @param step      vertical distance between stacked brackets, as a fraction of the y range.
 #' @param hide_ns   TRUE = no brackets for comparisons that are not significant.
 #' @return the ggplot object (invisibly).
@@ -52,7 +53,7 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
                                fill_col = NULL, id_col = NULL,
                                title = NULL, subtitle = NULL, xlab = "", ylab = y_col,
                                facet_ncol = NULL, facet_nrow = NULL, facet_scales = "free",
-                               palette = NULL, file = NULL, width = 200, height = 150, dpi = 300,
+                               palette = NULL, file = NULL, width = NULL, height = NULL, dpi = 300,
                                step = 0.08, hide_ns = FALSE) {
   if (!is.null(fill_col) && !is.null(id_col)) stop("Use either fill_col or id_col, not both.", call. = FALSE)
   missing_cols <- setdiff(c(x_col, y_col, facet_col, fill_col, id_col), names(data))
@@ -94,6 +95,7 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
     p <- p + facet_wrap(facet_col, scales = facet_scales, ncol = facet_ncol, nrow = facet_nrow)
   }
 
+  bracket_space <- 1
   if (!is.null(stats) && nrow(stats) > 0) {
     stats <- as.data.frame(stats)
     p_col <- intersect(c("p", "p-value"), names(stats))
@@ -104,9 +106,23 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
                                       free_x = !is.null(facet_col) && facet_scales %in% c("free", "free_x"))
     if (nrow(brackets) > 0) {
       p <- p + ggpubr::stat_pvalue_manual(brackets, label = "label", tip.length = 0.01, inherit.aes = FALSE)
+      bracket_space <- bracket_stretch(brackets, data, y_col, facet_col)
     }
   }
 
-  if (!is.null(file)) save_plot(p, file, width, height, dpi)
+  boxes <- nlevels(data[[x_col]]) * if (is.null(fill_col)) 1 else nlevels(data[[fill_col]])
+  panel <- c(max(40, boxes * if (is.null(fill_col)) 12 else 8), 60 * bracket_space)
+  if (!is.null(file)) save_plot(p, file, width, height, dpi, panel)
   invisible(p)
+}
+
+#' How much taller the brackets make the y range (1 = not), in the panel with the most brackets
+#' @noRd
+bracket_stretch <- function(brackets, data, y_col, facet_col) {
+  panel_id <- function(d) if (is.null(facet_col)) rep("all", nrow(d)) else do.call(paste, c(lapply(d[facet_col], as.character), sep = "\r"))
+  low <- tapply(data[[y_col]], panel_id(data), min)
+  high <- tapply(data[[y_col]], panel_id(data), max)
+  top <- tapply(brackets$y.position, panel_id(brackets), max)
+  stretch <- (top - low[names(top)]) / (high[names(top)] - low[names(top)])
+  max(1, stretch[is.finite(stretch)])
 }

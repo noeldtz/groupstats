@@ -15,7 +15,7 @@ plot_contingency_barplot(
   ylab = "Percentage (\%)",
   filename = NULL,
   width_mm = NULL,
-  height_mm = 120
+  height_mm = NULL
 )
 }
 \arguments{
@@ -35,7 +35,7 @@ plot_contingency_barplot(
 
 \item{filename}{optional file to save the plot in (the folder is created if needed).}
 
-\item{width_mm, height_mm}{size; width_mm NULL = from the number of bars.}
+\item{width_mm, height_mm}{size; NULL = calculated from the number of bars and the labels.}
 }
 \value{
 the ggplot object (invisibly).
