@@ -111,8 +111,8 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
   }
 
   boxes <- nlevels(data[[x_col]]) * if (is.null(fill_col)) 1 else nlevels(data[[fill_col]])
-  panel <- c(max(40, boxes * if (is.null(fill_col)) 12 else 8), 60 * bracket_space)
-  if (!is.null(file)) save_plot(p, file, width, height, dpi, panel)
+  panel_width <- max(40, boxes * if (is.null(fill_col)) 12 else 8)
+  if (!is.null(file)) save_plot(file, p, width, height, dpi, panel_width, panel_height = 60 * bracket_space)
   invisible(p)
 }
 

@@ -66,6 +66,31 @@ test_that("calculating the size leaves the open graphics device as it was", {
   grDevices::pdf(NULL)
   mine <- grDevices::dev.cur()
   on.exit(grDevices::dev.off(mine))
-  plot_size(ggplot2::ggplot(), c(50, 50))
+  plot_size(ggplot2::ggplot())
   expect_equal(grDevices::dev.cur(), mine)
+})
+
+test_that("plot_size() follows the categories on both axes, the panels and the labels", {
+  d <- function(n) data.frame(g = paste0("g", seq_len(n)), y = seq_len(n))
+  p <- function(n) ggplot2::ggplot(d(n), ggplot2::aes(g, y)) + ggplot2::geom_point()
+  expect_equal(plot_size(p(30)) - plot_size(p(10)), c(20 * 12, 0), tolerance = 0.02)
+  flipped <- function(n) plot_size(p(n) + ggplot2::coord_flip(), mm_per_y = 10)
+  expect_equal((flipped(30) - flipped(10))[2], 200, tolerance = 0.02)
+  expect_gt(plot_size(p(4) + ggplot2::facet_wrap(~g, ncol = 1))[2], 3 * plot_size(p(4))[2])
+  long <- p(4) + ggplot2::scale_x_discrete(labels = function(x) paste("a very long label for", x))
+  expect_gt(plot_size(long)[1], plot_size(p(4))[1] + 50)
+  expect_equal(plot_size(p(30), panel_width = 50), plot_size(p(4), panel_width = 50), tolerance = 0.05)   # y labels differ
+})
+
+test_that("a legend beside the panel gets its own height below the title", {
+  d <- data.frame(x = 1:20, g = factor(1:20))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x, x, colour = g)) + ggplot2::geom_point() +
+    ggplot2::guides(colour = ggplot2::guide_legend(ncol = 1))
+  expect_gt(plot_size(p + ggplot2::labs(title = "title"))[2], plot_size(p)[2])
+})
+
+test_that("measuring does not change the random numbers", {
+  p <- ggplot2::ggplot(data.frame(x = "a", y = 1:5), ggplot2::aes(x, y)) + ggplot2::geom_jitter()
+  set.seed(1); expected <- runif(1)
+  set.seed(1); plot_size(p); expect_equal(runif(1), expected)
 })

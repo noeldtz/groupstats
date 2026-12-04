@@ -1,3 +1,10 @@
+# groupstats 0.6.0
+
+* New `save_plot()` and `plot_size()`: save any ggplot in the size it needs. The size follows from the
+  categories on the axes, the panels, the labels and the legend. Was internal, and now also works out
+  the size of the panels.
+* Plots with a legend beside the panels are higher when the legend would run into the title.
+
 # groupstats 0.5.0
 
 * All plots calculate the size of their file (mm) when no width or height is given, from the number

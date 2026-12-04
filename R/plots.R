@@ -4,68 +4,124 @@
 # The plots run no tests: they draw results they are given.
 # =============================================================================================
 
-#' Size (mm) a ggplot needs: its panels plus the measured axes, strips, titles and legends
+#' Size (mm) a ggplot needs
 #'
-#' @param panel width and height (mm) of one panel. Panels are widened if a strip label needs it.
-#' @return c(width, height).
-#' @noRd
-plot_size <- function(p, panel) {
+#' The panels plus everything around them. Panels: a discrete axis gets a fixed number of mm per
+#' category (more if horizontal labels need it), a continuous axis a fixed length. The axis labels,
+#' strips, titles and legends are measured.
+#'
+#' @param plot ggplot object.
+#' @param panel_width,panel_height size of one panel; NULL = from the axis: mm_per_x or mm_per_y per
+#'   category, or 100 x 80 mm for continuous axes. Panels are enlarged if a strip label needs it.
+#' @param mm_per_x,mm_per_y mm per category on a discrete x or y axis (as drawn: after coord_flip()).
+#' @return c(width, height) in mm.
+#' @seealso \code{\link{save_plot}}
+#' @export
+plot_size <- function(plot, panel_width = NULL, panel_height = NULL, mm_per_x = 12, mm_per_y = 6.35) {
+  # measuring must not change the random numbers of an analysis
+  seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
   # measuring text needs a graphics device; without one R would write Rplots.pdf
   current <- grDevices::dev.cur()
   grDevices::pdf(NULL)
   on.exit({
     grDevices::dev.off()
     if (current > 1) grDevices::dev.set(current)
+    if (!is.null(seed)) assign(".Random.seed", seed, envir = globalenv())
   })
   mm_w <- function(u) grid::convertWidth(u, "mm", valueOnly = TRUE)
   mm_h <- function(u) grid::convertHeight(u, "mm", valueOnly = TRUE)
-  text_width <- function(label, size, face = "plain") {
-    if (length(label) == 0) return(0)
-    max(mm_w(do.call(grid::unit.c, lapply(as.character(label), function(l) {
-      grid::grobWidth(grid::textGrob(l, gp = grid::gpar(fontsize = size, fontface = face)))
-    }))))
-  }
 
-  suppressWarnings({   # saving the plot gives the same warnings
-    built <- ggplot2::ggplot_build(p)
+  suppressWarnings(suppressMessages({   # saving the plot gives the same messages
+    built <- ggplot2::ggplot_build(plot)
     g <- ggplot2::ggplot_gtable(built)
-    facets <- names(p$facet$params$facets)
-    strips <- unlist(lapply(built$layout$layout[facets], as.character))
-    panel[1] <- max(panel[1], text_width(strips, 10) + 4)
+    text_in <- function(pattern) do.call(rbind, lapply(g$grobs[grepl(pattern, g$layout$name)], text_sizes))
+    largest <- function(sizes, what) if (is.null(sizes)) 0 else max(0, sizes[[what]])
+    n_categories <- function(axis) {
+      max(0, vapply(built$layout$panel_params, function(params) {
+        scale <- params[[axis]]
+        if (is.environment(scale) && isTRUE(scale$is_discrete())) length(scale$get_limits()) else 0L
+      }, integer(1)))
+    }
+
+    if (is.null(panel_width)) {
+      n <- n_categories("x")
+      labels <- text_in("^axis-[bt]")
+      if (!is.null(labels)) labels <- labels[labels$rot %% 180 == 0, ]
+      panel_width <- if (n == 0) 100 else max(40, n * max(mm_per_x, largest(labels, "width") + 2))
+    }
+    if (is.null(panel_height)) {
+      n <- n_categories("y")
+      panel_height <- if (n == 0) 80 else max(30, n * mm_per_y)
+    }
+    panel_width <- max(panel_width, largest(text_in("^strip-[tb]"), "width") + 4)
+    panel_height <- max(panel_height, largest(text_in("^strip-[lr]"), "height") + 4)
 
     # panels have a relative size ("null"), everything around them a fixed size
-    relative_w <- grid::unitType(g$widths) == "null"
-    relative_h <- grid::unitType(g$heights) == "null"
-    width <- sum(mm_w(g$widths[!relative_w])) + sum(relative_w) * panel[1]
-    height <- sum(mm_h(g$heights[!relative_h])) + sum(relative_h) * panel[2]
+    is_panel <- grepl("^panel", g$layout$name)
+    cols <- unique(g$layout$l[is_panel])
+    rows <- unique(g$layout$t[is_panel])
+    around_height <- sum(mm_h(g$heights[-rows]))
+    width <- sum(mm_w(g$widths[-cols])) + length(cols) * panel_width
+    height <- around_height + length(rows) * panel_height
 
-    # a legend or title can be larger than the panels
-    legends <- g$grobs[grepl("^guide-box", g$layout$name)]
-    legends <- legends[vapply(legends, inherits, logical(1), "gtable")]
-    for (l in legends) {
-      width <- max(width, sum(mm_w(l$widths)) + 5)
-      height <- max(height, sum(mm_h(l$heights)) + 5)
+    # a title or legend can be larger than the panels
+    left <- sum(mm_w(g$widths[seq_len(min(cols) - 1)]))   # titles start at the first panel
+    width <- max(width, left + largest(text_in("^(title|subtitle)$"), "width") + 5)
+    for (i in grep("^guide-box", g$layout$name)) {
+      legend <- g$grobs[[i]]
+      if (!inherits(legend, "gtable")) next
+      legend_height <- sum(mm_h(legend$heights)) + 5
+      # a legend beside the panels must not run into the title
+      if (grepl("left|right", g$layout$name[i])) legend_height <- legend_height - 5 + around_height
+      width <- max(width, sum(mm_w(legend$widths)) + 5)
+      height <- max(height, legend_height)
     }
-    around <- sum(mm_w(g$widths[seq_len(which(relative_w)[1] - 1)]))   # titles start at the first panel
-    width <- max(width, around + 5 + text_width(p$labels$title, 14.4, "bold"),
-                 around + 5 + text_width(p$labels$subtitle, 12))
-  })
+  }))
   ceiling(c(width, height))
 }
 
-#' Save a ggplot; creates the folder. Sizes in mm.
-#'
-#' @param width,height NULL = the size the plot needs (plot_size()), at least min_size.
-#' @param panel,min_size width and height: of one panel, and the smallest size of the file.
+#' Width, height (mm) and rotation of every text in (part of) a plot; needs an open device
 #' @noRd
-save_plot <- function(p, file, width, height, dpi = 300, panel = c(100, 80), min_size = c(80, 80)) {
+text_sizes <- function(grob) {
+  if (!inherits(grob, "text")) return(do.call(rbind, lapply(c(as.list(grob$children), grob$grobs), text_sizes)))
+  labels <- if (is.expression(grob$label)) as.list(grob$label) else as.character(grob$label)
+  if (length(labels) == 0) return(NULL)
+  rot <- rep_len(grob$rot, length(labels))
+  gp <- grob$gp
+  gp$col <- NULL   # can have one value per label
+  one <- lapply(seq_along(labels), function(i) grid::textGrob(labels[[i]], rot = rot[i], gp = gp))
+  data.frame(
+    width = vapply(one, function(t) grid::convertWidth(grid::grobWidth(t), "mm", valueOnly = TRUE), numeric(1)),
+    height = vapply(one, function(t) grid::convertHeight(grid::grobHeight(t), "mm", valueOnly = TRUE), numeric(1)),
+    rot = rot)
+}
+
+#' Save a ggplot in the size it needs
+#'
+#' ggsave() with the size from \code{\link{plot_size}}: the file grows with the number of categories
+#' and panels, and with the labels and legend. All plots of this package are saved with it.
+#'
+#' @inheritParams plot_size
+#' @param file file to save the plot in (the folder is created if needed).
+#' @param width,height size of the file (mm); NULL = the size the plot needs, at least min_size.
+#' @param dpi resolution.
+#' @param min_size smallest width and height (mm) when they are calculated.
+#' @return the file path (invisibly).
+#' @examples
+#' p <- ggplot2::ggplot(mtcars, ggplot2::aes(factor(carb), mpg)) + ggplot2::geom_boxplot()
+#' save_plot(tempfile(fileext = ".png"), p)
+#' @export
+save_plot <- function(file, plot = ggplot2::last_plot(), width = NULL, height = NULL, dpi = 300,
+                      panel_width = NULL, panel_height = NULL, mm_per_x = 12, mm_per_y = 6.35,
+                      min_size = c(80, 80)) {
   if (is.null(width) || is.null(height)) {
-    size <- pmax(plot_size(p, panel), min_size)
+    size <- pmax(plot_size(plot, panel_width, panel_height, mm_per_x, mm_per_y), min_size)
     if (is.null(width)) width <- size[1]
     if (is.null(height)) height <- size[2]
   }
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  ggsave(file, plot = p, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE)
+  ggsave(file, plot = plot, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE, bg = "white")
+  invisible(file)
 }
 
 #' The rows to show in a forest or lollipop plot, ordered by value
@@ -140,7 +196,7 @@ plot_forest <- function(results_df, var_col, val_col, error_min_col, error_max_c
   if (x_log_scale) p <- p + scale_x_log10()
 
   if (is.null(plot_height)) plot_height <- max(100, nrow(df) * 6.35)
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, min_size = c(150, 100))
+  if (!is.null(filename)) save_plot(filename, p, plot_width, plot_height, min_size = c(150, 100))
   invisible(p)
 }
 
@@ -196,7 +252,7 @@ plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colou
   p <- p + x_scale(expand = expansion(mult = 0.15))
 
   if (is.null(plot_height)) plot_height <- max(100, nrow(df) * 6.35)
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, min_size = c(150, 100))
+  if (!is.null(filename)) save_plot(filename, p, plot_width, plot_height, min_size = c(150, 100))
   invisible(p)
 }
 
@@ -247,7 +303,9 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
                                 max.overlaps = Inf, size = 3.5, seed = 2024)
   }
   side <- max(120, 27 * sqrt(nrow(highlighted)))   # labels cover about a quarter of the panel
-  if (!is.null(filename)) save_plot(p, filename, plot_width, plot_height, res, c(side, side), c(150, 150))
+  if (!is.null(filename)) {
+    save_plot(filename, p, plot_width, plot_height, res, panel_width = side, panel_height = side, min_size = c(150, 150))
+  }
   invisible(p)
 }
 
@@ -292,8 +350,8 @@ plot_composition <- function(data, x_col, y_col, part_col, facet_col = NULL, agg
   if (position == "fill") p <- p + scale_y_continuous(labels = function(x) 100 * x)
   if (!is.null(palette)) p <- p + scale_fill_manual(values = palette)
   if (!is.null(facet_col)) p <- p + facet_wrap(facet_col)
-  panel <- c(max(40, n_distinct(means[[x_col]]) * 10), 75)
-  if (!is.null(file)) save_plot(p, file, width, height, dpi, panel)
+  panel_width <- max(40, n_distinct(means[[x_col]]) * 10)
+  if (!is.null(file)) save_plot(file, p, width, height, dpi, panel_width, panel_height = 75)
   invisible(p)
 }
 
@@ -334,6 +392,6 @@ plot_contingency_barplot <- function(data, cluster_col, outcome_col, color_palet
           plot.subtitle = element_text(face = "italic", size = 10, colour = "grey30"))
   if (!is.null(color_palette)) p <- p + scale_fill_manual(values = color_palette)
   if (is.null(width_mm)) width_mm <- max(100, n_distinct(counts[[cluster_col]]) * 15 + 40)
-  if (!is.null(filename)) save_plot(p, filename, width_mm, height_mm, min_size = c(100, 120))
+  if (!is.null(filename)) save_plot(filename, p, width_mm, height_mm, min_size = c(100, 120))
   invisible(p)
 }

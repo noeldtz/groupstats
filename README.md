@@ -65,6 +65,9 @@ plot_group_boxplot(pop_stats, x_col = "timepoint", y_col = "percentage", facet_c
 | heatmap of long data, with significance stars | `plot_heatmap_long_df` (needs ComplexHeatmap) |
 | heatmap of correlations | `plot_correlation_heatmap` (needs ComplexHeatmap) |
 
+`save_plot()` saves any other ggplot in the size it needs (mm), from the number of categories and
+panels and the size of the labels and legend; the plots above use it too.
+
 For other plots, `add_bracket_positions()` adds the bracket positions
 (`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for
 `ggpubr::stat_pvalue_manual()`. Each bracket starts just above the data between its own
