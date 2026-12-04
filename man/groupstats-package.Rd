@@ -9,7 +9,7 @@
 Every calc_* function takes a long-format data frame with one row per observation
 (typically one row per sample x population) and returns one row per comparison (columns
 group1, group2, p, p.adj, p.adj.signif). These functions only compute statistics;
-plot_group_boxplot() draws their results.
+the plot_* functions draw their results.
 }
 \section{Which test to use}{
 

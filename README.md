@@ -4,7 +4,7 @@ Group comparisons for long-format, sample-level data (e.g. cell population
 percentages per patient). Every function takes a data frame with one row per
 observation and returns one row per comparison, with raw and multiple-testing
 corrected p-values (`p`, `p.adj`, `p.adj.signif`). The tests only compute statistics;
-`plot_group_boxplot()` draws their results and runs no tests itself.
+the `plot_*` functions draw their results and run no tests themselves.
 
 Used by the Nierkens lab's
 [flow cytometry analysis workflow](https://github.com/noeldtz/Nierkens_Flowcytometry_Analysis_WorkFlow)
@@ -53,6 +53,17 @@ res <- calc_lmm(pop_stats, x_col = "timepoint", y_col = "percentage", id_col = "
 plot_group_boxplot(pop_stats, x_col = "timepoint", y_col = "percentage", facet_col = "population",
                    stats = res, id_col = "patient_id", hide_ns = TRUE, file = "populations.png")
 ```
+
+| Plot | Function |
+|---|---|
+| boxplots with significance brackets | `plot_group_boxplot` |
+| estimates with confidence intervals | `plot_forest` |
+| one value per variable | `plot_lollipop` |
+| effect size against p-value | `plot_volcano` |
+| mean composition per group (stacked bars) | `plot_composition` |
+| outcomes per group (stacked bars) | `plot_contingency_barplot` |
+| heatmap of long data, with significance stars | `plot_heatmap_long_df` (needs ComplexHeatmap) |
+| heatmap of correlations | `plot_correlation_heatmap` (needs ComplexHeatmap) |
 
 For other plots, `add_bracket_positions()` adds the bracket positions
 (`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for

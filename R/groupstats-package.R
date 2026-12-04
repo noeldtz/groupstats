@@ -3,7 +3,7 @@
 #' Every calc_* function takes a long-format data frame with one row per observation
 #' (typically one row per sample x population) and returns one row per comparison (columns
 #' group1, group2, p, p.adj, p.adj.signif). These functions only compute statistics;
-#' plot_group_boxplot() draws their results.
+#' the plot_* functions draw their results.
 #'
 #' @section Which test to use:
 #' \preformatted{
@@ -67,6 +67,8 @@
 #' @importFrom ggplot2 ggplot aes geom_boxplot geom_line geom_point position_dodge position_jitter
 #' @importFrom ggplot2 position_jitterdodge scale_y_continuous scale_fill_manual scale_colour_manual
 #' @importFrom ggplot2 expansion labs theme theme_minimal element_text element_blank facet_wrap ggsave
+#' @importFrom ggplot2 geom_vline geom_hline geom_errorbar geom_segment geom_text geom_col position_stack
+#' @importFrom ggplot2 scale_x_log10 scale_x_continuous scale_colour_viridis_c coord_cartesian
 #' @importFrom rlang .data
 #' @importFrom tibble tibble
 #' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test

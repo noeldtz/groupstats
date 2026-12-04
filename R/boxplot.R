@@ -107,9 +107,6 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
     }
   }
 
-  if (!is.null(file)) {
-    dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-    ggsave(file, plot = p, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE)
-  }
+  if (!is.null(file)) save_plot(p, file, width, height, dpi)
   invisible(p)
 }

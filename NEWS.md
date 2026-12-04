@@ -2,7 +2,12 @@
 
 * New `plot_group_boxplot()`: boxplots with significance brackets from a test result, for groups,
   repeated measurements (`id_col`) and groups within each x level (`fill_col`). Moved from the CAR
-  T-cell PhD analysis pipeline. ggplot2 and ggpubr are now dependencies.
+  T-cell PhD analysis pipeline.
+* More plots from that pipeline and from the flow cytometry workflow: `plot_forest()`,
+  `plot_lollipop()`, `plot_volcano()`, `plot_contingency_barplot()`, `plot_heatmap_long_df()` and
+  `plot_correlation_heatmap()`. New: `plot_composition()` (stacked bars).
+* ggplot2, ggpubr and ggrepel are now dependencies. The heatmaps also need ComplexHeatmap
+  (Bioconductor), which is not installed automatically.
 * No changes to the statistics.
 
 # groupstats 0.3.0
