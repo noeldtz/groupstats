@@ -63,6 +63,30 @@ test_that("uni_binary_cat matches stats::fisher.test", {
   expect_equal(res$`p-value`, fisher.test(table(sub$status, sub$group))$p.value, tolerance = 1e-8)
 })
 
+test_that("uni_binary_cat one_vs_rest compares each category with all others", {
+  d <- data.frame(variable = "subtype", value = rep(c("A", "B", "C"), c(20, 15, 10)),
+                  response = rep(c("NR", "CR", "NR", "CR", "NR"), c(5, 15, 9, 6, 10)))
+  res <- suppressMessages(uni_binary_cat(d, var_col = "variable", val_col = "value", group_col = "response",
+                                         group_levels = c("NR", "CR"), baseline_group = "one_vs_rest"))
+  expect_setequal(res$category, c("A", "B", "C"))
+  expect_true(all(res$baseline_group == "All Other Groups"))
+  for (cat in res$category) {
+    ref <- fisher.test(table(d$value != cat, d$response != "CR"))   # odds of CR, category vs rest
+    row <- res[res$category == cat, ]
+    expect_equal(row$`p-value`, ref$p.value)
+    expect_equal(row$`odds ratio (exp(coef))`, unname(ref$estimate))
+    expect_equal(c(row$ci_lower, row$ci_upper), as.numeric(ref$conf.int))
+  }
+  expect_gt(res$`odds ratio (exp(coef))`[res$category == "A"], 1)
+  expect_equal(res$`odds ratio (exp(coef))`[res$category == "C"], 0)   # no responders in C
+  expect_equal(res$p_adjusted_fdr, p.adjust(res$`p-value`, "fdr"))
+  # the default is still one overall test per variable
+  overall <- suppressMessages(uni_binary_cat(d, var_col = "variable", val_col = "value",
+                                             group_col = "response", group_levels = c("NR", "CR")))
+  expect_equal(nrow(overall), 1)
+  expect_equal(overall$`p-value`, fisher.test(table(d$value, d$response))$p.value)
+})
+
 test_that("adjust_p_values corrects over all rows or within groups", {
   x <- data.frame(g = c("a", "a", "b", "b"), p = c(0.01, 0.04, 0.02, 0.03))
   expect_equal(adjust_p_values(x, "holm", "all")$p.adj, p.adjust(x$p, "holm"))

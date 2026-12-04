@@ -14,10 +14,10 @@ and the CAR T-cell PhD analysis pipeline.
 
 ```r
 install.packages("remotes")
-remotes::install_github("noeldtz/groupstats@v0.2.1")   # a fixed release: reproducible results
+remotes::install_github("noeldtz/groupstats@v0.3.0")   # a fixed release: reproducible results
 ```
 
-Install a tagged release (`@v0.2.1`), not the latest commit, so an analysis keeps
+Install a tagged release (`@v0.3.0`), not the latest commit, so an analysis keeps
 using the same version of the tests. `packageVersion("groupstats")` and
 `packageDescription("groupstats")$RemoteSha` show which version is installed.
 

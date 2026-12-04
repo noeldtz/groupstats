@@ -1,3 +1,8 @@
+# groupstats 0.3.0
+
+* `uni_binary_cat()`: `baseline_group = "one_vs_rest"` gives an odds ratio for each category
+  vs. all other categories combined, also for variables with more than 2 categories.
+
 # groupstats 0.2.1
 
 * pbkrtest is now a dependency (was suggested), so `calc_lmm()` always uses

@@ -34,7 +34,8 @@ order for character, defines group 1 and 2)}
 are skipped)}
 
 \item{baseline_group}{reference category for the odds ratio of a 2-category
-variable (default: the largest category)}
+variable (default: the largest category), or "one_vs_rest": each category vs. all
+other categories combined}
 
 \item{min_within_group_obs}{optional minimum number of rows per category;
 smaller categories are handled according to `small_group_action`}
@@ -47,7 +48,8 @@ smaller categories are handled according to `small_group_action`}
 \item{filename}{optional .xlsx path to save the results}
 }
 \value{
-data.frame, one row per variable: variable (or the `var_col` columns), group1, group2,
+data.frame, one row per variable ("one_vs_rest": per variable and category, with
+  baseline_group "All Other Groups"): variable (or the `var_col` columns), group1, group2,
   test, p-value, n_total, n_<group> for both groups, <group 2>_per_category
   (e.g. "yes: 12/20 (60\%); no: ..."), category and baseline_group, coef (log
   odds ratio), odds ratio (exp(coef)) of group 2, ci_lower, ci_upper (odds
@@ -62,10 +64,19 @@ per category, and for 2 categories the odds ratio of being in group 2 for
 `category` vs. `baseline_group` (conditional MLE with 95\% CI). Every value is
 treated as a category (also numbers, e.g. 0/1 coding). Small categories can be merged or
 removed (min_within_group_obs). Variables need exactly 2 groups, at least 2 categories and
-`min_obs` rows in each group. P-values are FDR-adjusted across variables.
+`min_obs` rows in each group. P-values are FDR-adjusted across all rows.
 }
 \details{
+With baseline_group = "one_vs_rest" each category is compared with all other categories
+combined (one 2x2 Fisher's exact test and odds ratio per category), also for variables
+with more than 2 categories. These tests overlap; use the default for one overall test
+per variable.
+
 Example, association with MRD-negative CR at 1 month (odds ratio of CR):
   uni_binary_cat(clin_cat_long, var_col = "variable", val_col = "value",
                  group_col = "stringent response 1M", group_levels = c("NR", "CR"))
+Example, the same per category vs. all other categories:
+  uni_binary_cat(clin_cat_long, var_col = "variable", val_col = "value",
+                 group_col = "stringent response 1M", group_levels = c("NR", "CR"),
+                 baseline_group = "one_vs_rest")
 }

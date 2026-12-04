@@ -493,11 +493,20 @@ uni_wilcox <- function(data,
 #' `category` vs. `baseline_group` (conditional MLE with 95\% CI). Every value is
 #' treated as a category (also numbers, e.g. 0/1 coding). Small categories can be merged or
 #' removed (min_within_group_obs). Variables need exactly 2 groups, at least 2 categories and
-#' `min_obs` rows in each group. P-values are FDR-adjusted across variables.
+#' `min_obs` rows in each group. P-values are FDR-adjusted across all rows.
+#'
+#' With baseline_group = "one_vs_rest" each category is compared with all other categories
+#' combined (one 2x2 Fisher's exact test and odds ratio per category), also for variables
+#' with more than 2 categories. These tests overlap; use the default for one overall test
+#' per variable.
 #'
 #' Example, association with MRD-negative CR at 1 month (odds ratio of CR):
 #'   uni_binary_cat(clin_cat_long, var_col = "variable", val_col = "value",
 #'                  group_col = "stringent response 1M", group_levels = c("NR", "CR"))
+#' Example, the same per category vs. all other categories:
+#'   uni_binary_cat(clin_cat_long, var_col = "variable", val_col = "value",
+#'                  group_col = "stringent response 1M", group_levels = c("NR", "CR"),
+#'                  baseline_group = "one_vs_rest")
 #'
 #' @param data long data.frame (one row per sample and variable)
 #' @param var_col column(s) identifying the variable; several columns are combined
@@ -510,14 +519,16 @@ uni_wilcox <- function(data,
 #'   "stop FU") are dropped. NULL = all values (variables with more than 2 groups
 #'   are skipped)
 #' @param baseline_group reference category for the odds ratio of a 2-category
-#'   variable (default: the largest category)
+#'   variable (default: the largest category), or "one_vs_rest": each category vs. all
+#'   other categories combined
 #' @param min_within_group_obs optional minimum number of rows per category;
 #'   smaller categories are handled according to `small_group_action`
 #' @param small_group_action "combine" = merge small categories into "Other"
 #'   (dropped if still too small), "remove" = drop them
 #' @param min_obs minimum number of observations in each group
 #' @param filename optional .xlsx path to save the results
-#' @return data.frame, one row per variable: variable (or the `var_col` columns), group1, group2,
+#' @return data.frame, one row per variable ("one_vs_rest": per variable and category, with
+#'   baseline_group "All Other Groups"): variable (or the `var_col` columns), group1, group2,
 #'   test, p-value, n_total, n_<group> for both groups, <group 2>_per_category
 #'   (e.g. "yes: 12/20 (60\%); no: ..."), category and baseline_group, coef (log
 #'   odds ratio), odds ratio (exp(coef)) of group 2, ci_lower, ci_upper (odds
@@ -536,6 +547,7 @@ uni_binary_cat <- function(data,
                            filename = NA) {
 
   small_group_action <- match.arg(small_group_action)
+  one_vs_rest <- identical(baseline_group, "one_vs_rest")
   df <- as.data.frame(data)
   missing_cols <- setdiff(c(var_col, val_col, group_col), names(df))
   if (length(missing_cols) > 0) stop("Missing column(s): ", paste(missing_cols, collapse = ", "))
@@ -605,8 +617,10 @@ uni_binary_cat <- function(data,
       setTxtProgressBar(pb, i); next
     }
 
-    # Baseline group: specified, otherwise the largest category
-    ref_level <- if (!is.null(baseline_group) && baseline_group %in% names(counts)) {
+    # Baseline group: all other categories, specified, or otherwise the largest category
+    ref_level <- if (one_vs_rest) {
+      "All Other Groups"
+    } else if (!is.null(baseline_group) && baseline_group %in% names(counts)) {
       baseline_group
     } else {
       if (!is.null(baseline_group)) {
@@ -615,42 +629,49 @@ uni_binary_cat <- function(data,
       }
       names(counts)[1]
     }
-    lv <- c(setdiff(names(counts), ref_level), ref_level)  # baseline last: OR = category vs baseline
-    tab <- table(factor(data_subset$.value, levels = lv), factor(in_g2, levels = c(TRUE, FALSE)))
 
-    ft <- tryCatch(stats::fisher.test(tab, workspace = 2e7), error = function(e) NULL)
-    test_name <- "Fisher's exact"
-    if (is.null(ft)) {
-      ft <- tryCatch(stats::fisher.test(tab, simulate.p.value = TRUE, B = 1e5), error = function(e) NULL)
-      test_name <- "Fisher's exact (Monte Carlo p)"
+    # One test per variable, or with one_vs_rest one test per category
+    for (target_cat in if (one_vs_rest) names(counts) else NA) {
+      lv <- c(if (one_vs_rest) target_cat else setdiff(names(counts), ref_level),
+              ref_level)  # baseline last: OR = category vs baseline
+      values <- data_subset$.value
+      if (one_vs_rest) values[values != target_cat] <- ref_level
+      tab <- table(factor(values, levels = lv), factor(in_g2, levels = c(TRUE, FALSE)))
+
+      ft <- tryCatch(stats::fisher.test(tab, workspace = 2e7), error = function(e) NULL)
+      test_name <- "Fisher's exact"
+      if (is.null(ft)) {
+        ft <- tryCatch(stats::fisher.test(tab, simulate.p.value = TRUE, B = 1e5), error = function(e) NULL)
+        test_name <- "Fisher's exact (Monte Carlo p)"
+      }
+      if (is.null(ft)) next
+
+      two_cat <- length(lv) == 2
+      or <- if (two_cat) unname(ft$estimate) else NA_real_
+
+      res_row <- data.frame(
+        "variable" = var,
+        "group1"   = g1,
+        "group2"   = g2,
+        "test"     = test_name,
+        "p-value"  = ft$p.value,
+        "n_total"  = sum(tab),
+        check.names = FALSE, stringsAsFactors = FALSE)
+      res_row[[paste0("n_", g1)]] <- sum(tab[, "FALSE"])
+      res_row[[paste0("n_", g2)]] <- sum(tab[, "TRUE"])
+      res_row[[paste0(g2, "_per_category")]] <- paste0(lv, ": ", tab[, "TRUE"], "/", rowSums(tab), " (",
+                                                       round(100 * tab[, "TRUE"] / rowSums(tab)), "%)", collapse = "; ")
+      res_row <- cbind(res_row, data.frame(
+        "category"               = if (two_cat) lv[1] else NA_character_,
+        "baseline_group"         = ref_level,
+        "coef"                   = log(or),
+        "odds ratio (exp(coef))" = or,
+        "ci_lower"               = if (two_cat) ft$conf.int[1] else NA_real_,
+        "ci_upper"               = if (two_cat) ft$conf.int[2] else NA_real_,
+        check.names = FALSE, stringsAsFactors = FALSE))
+
+      results_list[[length(results_list) + 1]] <- res_row
     }
-    if (is.null(ft)) { setTxtProgressBar(pb, i); next }
-
-    two_cat <- length(lv) == 2
-    or <- if (two_cat) unname(ft$estimate) else NA_real_
-
-    res_row <- data.frame(
-      "variable" = var,
-      "group1"   = g1,
-      "group2"   = g2,
-      "test"     = test_name,
-      "p-value"  = ft$p.value,
-      "n_total"  = sum(tab),
-      check.names = FALSE, stringsAsFactors = FALSE)
-    res_row[[paste0("n_", g1)]] <- sum(tab[, "FALSE"])
-    res_row[[paste0("n_", g2)]] <- sum(tab[, "TRUE"])
-    res_row[[paste0(g2, "_per_category")]] <- paste0(lv, ": ", tab[, "TRUE"], "/", rowSums(tab), " (",
-                                                     round(100 * tab[, "TRUE"] / rowSums(tab)), "%)", collapse = "; ")
-    res_row <- cbind(res_row, data.frame(
-      "category"               = if (two_cat) lv[1] else NA_character_,
-      "baseline_group"         = ref_level,
-      "coef"                   = log(or),
-      "odds ratio (exp(coef))" = or,
-      "ci_lower"               = if (two_cat) ft$conf.int[1] else NA_real_,
-      "ci_upper"               = if (two_cat) ft$conf.int[2] else NA_real_,
-      check.names = FALSE, stringsAsFactors = FALSE))
-
-    results_list[[length(results_list) + 1]] <- res_row
     setTxtProgressBar(pb, i)
   }
   close(pb)
