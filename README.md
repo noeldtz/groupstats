@@ -60,6 +60,7 @@ plot_group_boxplot(pop_stats, x_col = "timepoint", y_col = "percentage", facet_c
 | estimates with confidence intervals | `plot_forest` |
 | one value per variable | `plot_lollipop` |
 | effect size against p-value | `plot_volcano` |
+| scatter plot with the correlation of two variables | `plot_correlation` |
 | mean composition per group (stacked bars) | `plot_composition` |
 | outcomes per group (stacked bars) | `plot_contingency_barplot` |
 | heatmap of long data, with significance stars | `plot_heatmap_long_df` (needs ComplexHeatmap) |

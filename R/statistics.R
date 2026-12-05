@@ -1333,6 +1333,7 @@ calc_glmm <- function(data,
 #' combination. Shared arguments are described in \link{groupstats}.
 #'
 #' @param method "spearman" (default, rank-based) or "pearson".
+#' @seealso \code{\link{plot_correlation}} to plot the data with these results.
 #' @return one row per group: var1, var2, cor, statistic, p, p.adj, p.adj.signif.
 #' @inheritParams shared_params
 #' @export
@@ -1364,7 +1365,7 @@ calc_correlation <- function(data,
 #' Correlates every column of x with every other column of x (y = NULL: a square matrix, each
 #' pair tested once) or every column of x with every column of y (e.g. pathways x cell types).
 #' Each pair uses the rows where both values are present. The p-values are corrected over all
-#' pairs tested. Use plot_correlation_heatmap() (CART pipeline, R/plots.R) or any other plot on
+#' pairs tested. Use plot_correlation_heatmap() or any other plot on
 #' the result.
 #'
 #' @param x            data frame or matrix with numeric columns (one row per sample/patient).

@@ -94,3 +94,33 @@ test_that("measuring does not change the random numbers", {
   set.seed(1); expected <- runif(1)
   set.seed(1); plot_size(p); expect_equal(runif(1), expected)
 })
+
+test_that("a correlation plot labels every panel with the result it is given", {
+  set.seed(1)
+  d <- data.frame(pop = rep(c("A", "B"), each = 10), x = rnorm(20))
+  d$y <- d$x + rnorm(20, sd = 0.5)
+  res <- calc_correlation(d, "x", "y", grouping_cols = "pop")
+  labels <- ggplot2::layer_data(plot_correlation(d, "x", "y", facet_col = "pop", stats = res), 3)
+  expect_equal(nrow(labels), 2)
+  expect_true(all(grepl("^\u03c1 = 0\\.[0-9]{2}, p.adj (=|<) .*, n = 10$", labels$label)))
+  pearson <- calc_correlation(d, "x", "y", grouping_cols = "pop", method = "pearson")
+  p <- plot_correlation(d, "x", "y", facet_col = "pop", stats = pearson, line = "none")
+  expect_true(all(startsWith(ggplot2::layer_data(p, 2)$label, "r = ")))
+})
+
+test_that("a correlation plot adds no panels for results without data, and needs one result per panel", {
+  d <- data.frame(pop = rep(1:2, each = 5), x = 1:10, y = c(2, 1, 4, 3, 5, 7, 6, 9, 8, 10))
+  res <- data.frame(pop = 1:3, cor = c(0.5, 0.6, 0.7), p.adj = c(0.01, 0.0001, 0.2))
+  p <- plot_correlation(d, "x", "y", facet_col = "pop", stats = res)
+  expect_equal(length(unique(ggplot2::layer_data(p, 1)$PANEL)), 2)
+  expect_setequal(ggplot2::layer_data(p, 3)$label, c("r = 0.50, p.adj = 0.01, n = 5", "r = 0.60, p.adj < 0.001, n = 5"))
+  expect_error(plot_correlation(d, "x", "y", stats = res), "more than one result")
+  expect_error(plot_correlation(d, "x", "y", facet_col = "pop", stats = res[, c("cor", "p.adj")]), "grouping_cols")
+})
+
+test_that("a correlation plot with colours and without stats can be saved", {
+  d <- data.frame(g = c("a", "b"), x = 1:6, y = c(1, 3, 2, 5, 4, 6))
+  file <- tempfile(fileext = ".png")
+  plot_correlation(d, "x", "y", colour_col = "g", palette = c(a = "red", b = "blue"), file = file)
+  expect_true(file.exists(file))
+})

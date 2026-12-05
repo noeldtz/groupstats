@@ -1,3 +1,10 @@
+# groupstats 0.7.0
+
+* New `plot_correlation()`: scatter plot with a linear fit line and, per panel, the correlation,
+  p-value and n from `calc_correlation()`. Replaces `geom_smooth()` + `ggpubr::stat_cor()`, which runs
+  its own test and shows p-values without the multiple-testing correction.
+* No changes to the statistics.
+
 # groupstats 0.6.0
 
 * New `save_plot()` and `plot_size()`: save any ggplot in the size it needs. The size follows from the

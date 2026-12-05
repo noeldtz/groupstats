@@ -32,6 +32,6 @@ data.frame, one row per pair: var1, var2, r, n, p, p.adj, p.adj.signif. For a sq
 Correlates every column of x with every other column of x (y = NULL: a square matrix, each
 pair tested once) or every column of x with every column of y (e.g. pathways x cell types).
 Each pair uses the rows where both values are present. The p-values are corrected over all
-pairs tested. Use plot_correlation_heatmap() (CART pipeline, R/plots.R) or any other plot on
+pairs tested. Use plot_correlation_heatmap() or any other plot on
 the result.
 }

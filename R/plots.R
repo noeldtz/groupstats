@@ -309,6 +309,128 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
   invisible(p)
 }
 
+#' Scatter plot of two numeric columns, with the result of a correlation test
+#'
+#' One point per row, a linear fit line and, per panel, the correlation coefficient, p-value and
+#' number of points from \code{stats}. No test is done here: pass the output of
+#' \code{\link{calc_correlation}} (with \code{grouping_cols = facet_col} when there are panels), so the
+#' plot shows the same, multiple-testing corrected, p-values as the results table. The fit line only
+#' guides the eye; for a Spearman correlation the test is on the ranks, not on this line.
+#' Rows with a missing value in \code{x_col} or \code{y_col} are left out.
+#'
+#' @param data       data frame, one row per observation (e.g. per patient).
+#' @param x_col,y_col numeric columns on the x- and y-axis.
+#' @param facet_col  column(s) to make a panel for; must also be columns of \code{stats}.
+#' @param stats      correlation results, one row per panel, with a cor (or r) column and p.adj or p;
+#'                   NULL = no label. A method column ("Spearman"/"Pearson") gives the symbol (rho or r).
+#'                   Rows with var1/var2 columns are only used when they name x_col and y_col.
+#' @param colour_col optional column to colour the points by (the fit line stays one line per panel).
+#' @param palette    colours for colour_col. A named palette is only used when it has every group.
+#' @param line       "lm" = linear fit line with its confidence band (se), "none" = no line.
+#' @param se         TRUE = show the confidence band of the fit line.
+#' @param digits     decimals of the correlation coefficient.
+#' @param title,subtitle,xlab,ylab labels.
+#' @param facet_ncol,facet_nrow layout of the panels.
+#' @param facet_scales "free" (default), "free_y", "free_x" or "fixed", as in ggplot2's facet_wrap().
+#' @param file       optional file to save the plot in (the folder is created if needed).
+#' @param width,height,dpi size (mm; NULL = 80 x 80 mm per panel plus labels and legend) and resolution.
+#' @return the ggplot object (invisibly).
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(population = rep(c("CD4", "CD8"), each = 20), dose = runif(40))
+#' d$expansion <- d$dose + rnorm(40, sd = 0.3)
+#' res <- calc_correlation(d, x_col = "dose", y_col = "expansion", grouping_cols = "population")
+#' print(plot_correlation(d, "dose", "expansion", facet_col = "population", stats = res))
+#' @export
+plot_correlation <- function(data, x_col, y_col, facet_col = NULL, stats = NULL, colour_col = NULL,
+                             palette = NULL, line = c("lm", "none"), se = TRUE, digits = 2,
+                             title = NULL, subtitle = NULL, xlab = x_col, ylab = y_col,
+                             facet_ncol = NULL, facet_nrow = NULL, facet_scales = "free",
+                             file = NULL, width = NULL, height = NULL, dpi = 300) {
+  line <- match.arg(line)
+  missing_cols <- setdiff(c(x_col, y_col, facet_col, colour_col), names(data))
+  if (length(missing_cols) > 0) stop("data has no column(s): ", paste(missing_cols, collapse = ", "), call. = FALSE)
+  data <- as.data.frame(data)
+  data <- data[!is.na(data[[x_col]]) & !is.na(data[[y_col]]), , drop = FALSE]
+  if (nrow(data) == 0) stop("No rows with a value for ", x_col, " and ", y_col, ".", call. = FALSE)
+  if (!is.null(colour_col) && !is.numeric(data[[colour_col]])) data[[colour_col]] <- droplevels(as.factor(data[[colour_col]]))
+
+  p <- ggplot(data, aes(x = .data[[x_col]], y = .data[[y_col]]))
+  if (line == "lm") {
+    p <- p + geom_smooth(method = "lm", formula = y ~ x, se = se, colour = "grey30", fill = "grey85", linewidth = 0.8)
+  }
+  p <- p + if (is.null(colour_col)) {
+    geom_point(colour = "steelblue", size = 2, alpha = 0.8)
+  } else {
+    geom_point(aes(colour = .data[[colour_col]]), size = 2, alpha = 0.8)
+  }
+  labels <- if (!is.null(stats)) correlation_labels(stats, data, x_col, y_col, facet_col, digits)
+  if (!is.null(labels) && nrow(labels) > 0) {
+    p <- p + geom_text(data = labels, aes(x = -Inf, y = Inf, label = .data$.label),
+                       hjust = -0.05, vjust = 1.5, size = 3.5, colour = "grey20", inherit.aes = FALSE)
+  }
+  p <- p +
+    scale_y_continuous(expand = expansion(mult = c(0.05, if (is.null(labels)) 0.05 else 0.15))) +
+    labs(title = title, subtitle = subtitle, x = xlab, y = ylab, colour = colour_col) +
+    theme_minimal(base_size = 12) +
+    theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", size = 14))
+  if (!is.null(colour_col) && !is.null(palette) && !is.numeric(data[[colour_col]]) &&
+      (is.null(names(palette)) || all(levels(data[[colour_col]]) %in% names(palette)))) {
+    p <- p + scale_colour_manual(values = palette)
+  }
+  if (!is.null(facet_col)) {
+    p <- p + facet_wrap(facet_col, scales = facet_scales, ncol = facet_ncol, nrow = facet_nrow)
+  }
+  if (!is.null(file)) save_plot(file, p, width, height, dpi, panel_width = 80, panel_height = 80)
+  invisible(p)
+}
+
+#' One label per panel: correlation, p-value and n
+#' @noRd
+correlation_labels <- function(stats, data, x_col, y_col, facet_col, digits) {
+  stats <- as.data.frame(stats)
+  if (all(c("var1", "var2") %in% names(stats))) {
+    keep <- (stats$var1 == x_col & stats$var2 == y_col) | (stats$var1 == y_col & stats$var2 == x_col)
+    stats <- stats[keep, , drop = FALSE]
+  }
+  cor_col <- intersect(c("cor", "r"), names(stats))
+  p_col <- intersect(c("p.adj", "p"), names(stats))
+  if (length(cor_col) == 0 || length(p_col) == 0) {
+    stop("stats needs a cor (or r) column and a p.adj (or p) column, as from calc_correlation().", call. = FALSE)
+  }
+  missing_cols <- setdiff(facet_col, names(stats))
+  if (length(missing_cols) > 0) {
+    stop("stats has no column(s) ", paste(missing_cols, collapse = ", "),
+         ": run calc_correlation() with grouping_cols = facet_col.", call. = FALSE)
+  }
+  stats <- stats[!is.na(stats[[cor_col[1]]]), c(facet_col, cor_col[1], p_col[1], intersect("method", names(stats))), drop = FALSE]
+  if (anyDuplicated(stats[facet_col]) || (is.null(facet_col) && nrow(stats) > 1)) {
+    stop("stats has more than one result per panel: give one row per ",
+         if (is.null(facet_col)) "plot (or set facet_col)" else paste(facet_col, collapse = " x "), ".", call. = FALSE)
+  }
+  if (nrow(stats) == 0) return(stats)
+
+  # n per panel; results for panels without data are left out (they would add empty panels)
+  panel <- if (is.null(facet_col)) data.frame(.n = nrow(data)) else
+    stats::aggregate(list(.n = rep(1L, nrow(data))), data[facet_col], length)
+  if (!is.null(facet_col)) {
+    for (col in facet_col) stats[[col]] <- as.character(stats[[col]])
+    for (col in facet_col) panel[[col]] <- as.character(panel[[col]])
+    stats <- merge(stats, panel, by = facet_col)
+  } else {
+    stats$.n <- panel$.n
+  }
+
+  symbol <- if ("method" %in% names(stats)) ifelse(tolower(stats$method) == "pearson", "r", "\u03c1") else "r"
+  p <- stats[[p_col[1]]]
+  p_text <- ifelse(p < 0.001, "< 0.001", paste("=", signif(p, 2)))
+  stats$.label <- paste0(symbol, " = ", formatC(stats[[cor_col[1]]], digits = digits, format = "f"), ", ",
+                         p_col[1], " ", p_text, ", n = ", stats$.n)
+  # facet values back in the type of data (e.g. numbers), so the labels land in the same panels
+  for (col in facet_col) stats[[col]] <- data[[col]][match(stats[[col]], as.character(data[[col]]))]
+  stats[c(facet_col, ".label")]
+}
+
 #' Stacked bars: mean composition per group (e.g. cell populations per time point)
 #'
 #' Every bar shows the mean value of each part over the samples. A part that is absent in a sample

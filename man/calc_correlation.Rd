@@ -40,3 +40,6 @@ one row per group: var1, var2, cor, statistic, p, p.adj, p.adj.signif.
 Correlation test between x_col and y_col (both numeric here), separately per grouping_cols
 combination. Shared arguments are described in \link{groupstats}.
 }
+\seealso{
+\code{\link{plot_correlation}} to plot the data with these results.
+}
