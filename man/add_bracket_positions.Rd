@@ -12,6 +12,8 @@ add_bracket_positions(
   facet_cols = NULL,
   fill_col = NULL,
   label_col = NULL,
+  p_label = c("symbol", "p"),
+  p_col = NULL,
   hide_ns = FALSE,
   step = 0.08,
   gap = 0.05,
@@ -36,11 +38,21 @@ Must be columns of both stats and data.}
 \item{fill_col}{column of dodged groups within each x level (the groups compared in
 stats); NULL = the levels of x_col are compared.}
 
-\item{label_col}{column of stats with the label; default the first of p.adj.signif,
-p_fdr_symbol and p.signif that exists.}
+\item{label_col}{column of stats with the significance symbol; default the first of
+p.adj.signif, p_fdr_symbol and p.signif that exists.}
 
-\item{hide_ns}{TRUE = leave out comparisons labelled "ns" before the brackets are
-stacked, so they leave no gaps.}
+\item{p_label}{"symbol" (default): the label is the symbol of label_col (*, **, ns, ...);
+"p": the p-value of p_col, as "p = 0.032" (2 significant digits) or
+"p < 0.001".}
+
+\item{p_col}{column of stats with the p-value shown with \code{p_label = "p"}; default
+the first of p.adj, p_adjusted_fdr, p and p-value that exists (the adjusted
+p-value when there is one, as for the symbols).}
+
+\item{hide_ns}{TRUE = leave out comparisons that are not significant before the brackets
+are stacked, so they leave no gaps: those with symbol "ns" in label_col
+(also with \code{p_label = "p"}), or, without a symbol column, those with
+p_col >= 0.05.}
 
 \item{step}{vertical distance between stacked brackets, as a fraction of the y range.}
 
@@ -83,6 +95,7 @@ set.seed(1)
 d <- data.frame(timepoint = rep(c("t0", "t1", "t2"), each = 10), value = rnorm(30))
 res <- calc_ttest(d, x_col = "timepoint", y_col = "value")
 add_bracket_positions(res, d, x_col = "timepoint", y_col = "value")
+add_bracket_positions(res, d, x_col = "timepoint", y_col = "value", p_label = "p")
 \dontrun{
 ggplot2::ggplot(d, ggplot2::aes(timepoint, value)) + ggplot2::geom_boxplot() +
   ggpubr::stat_pvalue_manual(add_bracket_positions(res, d, "timepoint", "value"),

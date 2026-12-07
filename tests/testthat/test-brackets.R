@@ -68,6 +68,23 @@ test_that("hide_ns drops ns before stacking", {
   expect_equal(res$y.position, 6)
 })
 
+test_that("p_label = 'p': formatted p-values, adjusted by default; hide_ns without a symbol column uses p", {
+  d <- data.frame(x = rep(c("a", "b", "c"), each = 2), y = 1:6)
+  st <- comparisons(c("a", "b", "a"), c("b", "c", "c"), label = c("ns", "**", "***"))
+  st$p <- c(0.2, 0.001, 0.00001); st$p.adj <- c(0.3, 0.0049, 0.00003)
+  expect_equal(add_bracket_positions(st, d, "x", "y")$label, c("ns", "**", "***"))
+  expect_equal(add_bracket_positions(st, d, "x", "y", p_label = "p")$label, c("p = 0.30", "p = 0.0049", "p < 0.001"))
+  expect_equal(add_bracket_positions(st, d, "x", "y", p_label = "p", p_col = "p")$label,
+               c("p = 0.20", "p = 0.0010", "p < 0.001"))
+  expect_equal(nrow(add_bracket_positions(st, d, "x", "y", p_label = "p", hide_ns = TRUE)), 2)
+  # uni_wilcox-style columns, no symbol column
+  st2 <- data.frame(group1 = c("a", "b"), group2 = c("b", "c"), `p-value` = c(0.01, 0.6), check.names = FALSE)
+  res <- add_bracket_positions(st2, d, "x", "y", p_label = "p", hide_ns = TRUE)
+  expect_equal(res$label, "p = 0.010")
+  expect_error(add_bracket_positions(st2, d, "x", "y"), "label_col")
+  expect_error(add_bracket_positions(comparisons("a", "b"), d, "x", "y", p_label = "p"), "p_col")
+})
+
 test_that("log10 scale: spacing is even on the log axis", {
   d <- data.frame(x = rep(c("a", "b", "c"), each = 2), y = c(1, 10, 1, 100, 1, 1000))
   res <- add_bracket_positions(comparisons(c("a", "a"), c("b", "c")), d, "x", "y",

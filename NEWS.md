@@ -1,3 +1,11 @@
+# groupstats 0.8.0
+
+* `plot_group_boxplot()` and `add_bracket_positions()`: new `p_label = "p"` shows the p-value on the
+  brackets ("p = 0.032", "p < 0.001") instead of the symbol. The adjusted p-value by default (as for
+  the symbols); `p_col` chooses another column. The default, `p_label = "symbol"`, gives the same
+  plots as before. With `hide_ns = TRUE`, comparisons with symbol "ns" are still left out.
+* No changes to the statistics.
+
 # groupstats 0.7.0
 
 * New `plot_correlation()`: scatter plot with a linear fit line and, per panel, the correlation,

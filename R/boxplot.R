@@ -27,7 +27,11 @@
 #' @param facet_col column(s) to make a panel for; must also be columns of \code{stats}.
 #' @param stats     test results with group1, group2 and a label; NULL = no brackets.
 #'                  Comparisons without a p-value are not drawn.
-#' @param label_col label column of stats, see \code{\link{add_bracket_positions}}.
+#' @param label_col symbol column of stats, see \code{\link{add_bracket_positions}}.
+#' @param p_label   what the brackets show: "symbol" (default; *, **, ns, ...) or "p" (the p-value,
+#'                  "p = 0.032" or "p < 0.001"), see \code{\link{add_bracket_positions}}.
+#' @param p_col     p-value column of stats for \code{p_label = "p"}; default the adjusted p-value
+#'                  when there is one.
 #' @param fill_col  column with the groups within each x level; NULL = colour by x_col.
 #' @param id_col    subject column, to connect the points of a subject with a line (not together
 #'                  with fill_col).
@@ -48,13 +52,16 @@
 #'                 value = rnorm(30, rep(c(0, 1, 2), each = 10)))
 #' res <- calc_lmm(d, x_col = "timepoint", y_col = "value", id_col = "patient")
 #' print(plot_group_boxplot(d, "timepoint", "value", stats = res, id_col = "patient"))
+#' print(plot_group_boxplot(d, "timepoint", "value", stats = res, id_col = "patient", p_label = "p"))
 #' @export
 plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NULL, label_col = NULL,
+                               p_label = c("symbol", "p"), p_col = NULL,
                                fill_col = NULL, id_col = NULL,
                                title = NULL, subtitle = NULL, xlab = "", ylab = y_col,
                                facet_ncol = NULL, facet_nrow = NULL, facet_scales = "free",
                                palette = NULL, file = NULL, width = NULL, height = NULL, dpi = 300,
                                step = 0.08, hide_ns = FALSE) {
+  p_label <- match.arg(p_label)
   if (!is.null(fill_col) && !is.null(id_col)) stop("Use either fill_col or id_col, not both.", call. = FALSE)
   missing_cols <- setdiff(c(x_col, y_col, facet_col, fill_col, id_col), names(data))
   if (length(missing_cols) > 0) stop("data has no column(s): ", paste(missing_cols, collapse = ", "), call. = FALSE)
@@ -98,10 +105,11 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
   bracket_space <- 1
   if (!is.null(stats) && nrow(stats) > 0) {
     stats <- as.data.frame(stats)
-    p_col <- intersect(c("p", "p-value"), names(stats))
-    if (length(p_col) > 0) stats <- stats[!is.na(stats[[p_col[1]]]), , drop = FALSE]
+    raw_p_col <- intersect(c("p", "p-value"), names(stats))
+    if (length(raw_p_col) > 0) stats <- stats[!is.na(stats[[raw_p_col[1]]]), , drop = FALSE]
     brackets <- add_bracket_positions(stats, data, x_col = x_col, y_col = y_col, facet_cols = facet_col,
-                                      fill_col = fill_col, label_col = label_col, hide_ns = hide_ns,
+                                      fill_col = fill_col, label_col = label_col,
+                                      p_label = p_label, p_col = p_col, hide_ns = hide_ns,
                                       step = step, dodge_width = dodge_width,
                                       free_x = !is.null(facet_col) && facet_scales %in% c("free", "free_x"))
     if (nrow(brackets) > 0) {

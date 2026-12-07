@@ -21,6 +21,17 @@ test_that("comparisons without a p-value, and with hide_ns the non-significant o
   expect_null(brackets_of(plot_group_boxplot(d, "tp", "y", stats = res, hide_ns = TRUE)))
 })
 
+test_that("p_label = 'p' shows the adjusted p-value; hide_ns still uses the symbol", {
+  res <- data.frame(group1 = "pre", group2 = c("day 7", "late"), p = c(0.01, 0.2), p.adj = c(0.0312, 0.4),
+                    p.adj.signif = c("*", "ns"))
+  expect_setequal(brackets_of(plot_group_boxplot(d, "tp", "y", stats = res))$label, c("*", "ns"))
+  expect_setequal(brackets_of(plot_group_boxplot(d, "tp", "y", stats = res, p_label = "p"))$label,
+                  c("p = 0.031", "p = 0.40"))
+  expect_equal(unique(brackets_of(plot_group_boxplot(d, "tp", "y", stats = res, p_label = "p", p_col = "p",
+                                                     hide_ns = TRUE))$label), "p = 0.010")
+  expect_error(plot_group_boxplot(d, "tp", "y", stats = res, p_label = "stars"), "arg")
+})
+
 test_that("dodged boxes are where the brackets are, also when a group is missing at one level", {
   part <- d[!(d$tp == "late" & d$resp == "CR"), ]
   res <- data.frame(tp = c("pre", "day 7"), group1 = "CR", group2 = "NR", p.adj.signif = "*")

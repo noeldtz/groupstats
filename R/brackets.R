@@ -36,10 +36,18 @@
 #'                    Must be columns of both stats and data.
 #' @param fill_col    column of dodged groups within each x level (the groups compared in
 #'                    stats); NULL = the levels of x_col are compared.
-#' @param label_col   column of stats with the label; default the first of p.adj.signif,
-#'                    p_fdr_symbol and p.signif that exists.
-#' @param hide_ns     TRUE = leave out comparisons labelled "ns" before the brackets are
-#'                    stacked, so they leave no gaps.
+#' @param label_col   column of stats with the significance symbol; default the first of
+#'                    p.adj.signif, p_fdr_symbol and p.signif that exists.
+#' @param p_label     "symbol" (default): the label is the symbol of label_col (*, **, ns, ...);
+#'                    "p": the p-value of p_col, as "p = 0.032" (2 significant digits) or
+#'                    "p < 0.001".
+#' @param p_col       column of stats with the p-value shown with \code{p_label = "p"}; default
+#'                    the first of p.adj, p_adjusted_fdr, p and p-value that exists (the adjusted
+#'                    p-value when there is one, as for the symbols).
+#' @param hide_ns     TRUE = leave out comparisons that are not significant before the brackets
+#'                    are stacked, so they leave no gaps: those with symbol "ns" in label_col
+#'                    (also with \code{p_label = "p"}), or, without a symbol column, those with
+#'                    p_col >= 0.05.
 #' @param step        vertical distance between stacked brackets, as a fraction of the y range.
 #' @param gap         distance between the data and the lowest bracket, as a fraction of the
 #'                    y range.
@@ -54,6 +62,7 @@
 #' d <- data.frame(timepoint = rep(c("t0", "t1", "t2"), each = 10), value = rnorm(30))
 #' res <- calc_ttest(d, x_col = "timepoint", y_col = "value")
 #' add_bracket_positions(res, d, x_col = "timepoint", y_col = "value")
+#' add_bracket_positions(res, d, x_col = "timepoint", y_col = "value", p_label = "p")
 #' \dontrun{
 #' ggplot2::ggplot(d, ggplot2::aes(timepoint, value)) + ggplot2::geom_boxplot() +
 #'   ggpubr::stat_pvalue_manual(add_bracket_positions(res, d, "timepoint", "value"),
@@ -67,6 +76,8 @@ add_bracket_positions <- function(stats,
                                   facet_cols = NULL,
                                   fill_col = NULL,
                                   label_col = NULL,
+                                  p_label = c("symbol", "p"),
+                                  p_col = NULL,
                                   hide_ns = FALSE,
                                   step = 0.08,
                                   gap = 0.05,
@@ -74,6 +85,7 @@ add_bracket_positions <- function(stats,
                                   free_x = FALSE,
                                   y_trans = c("identity", "log10")) {
   y_trans <- match.arg(y_trans)
+  p_label <- match.arg(p_label)
   stats <- as.data.frame(stats)
   data <- as.data.frame(data)
 
@@ -84,16 +96,31 @@ add_bracket_positions <- function(stats,
   }
   if (is.null(label_col)) {
     label_col <- intersect(c("p.adj.signif", "p_fdr_symbol", "p.signif"), names(stats))[1]
-    if (is.na(label_col)) stop("No label column found in stats: set label_col.", call. = FALSE)
+    if (is.na(label_col)) {
+      if (p_label == "symbol") stop("No label column found in stats: set label_col.", call. = FALSE)
+      label_col <- NULL   # p-values only; hide_ns then uses p_col
+    }
   }
-  needed_stats <- c(label_col, facet_cols, if (!is.null(fill_col)) x_col)
+  if (p_label == "p" && is.null(p_col)) {
+    p_col <- intersect(c("p.adj", "p_adjusted_fdr", "p", "p-value"), names(stats))[1]
+    if (is.na(p_col)) stop("No p-value column found in stats: set p_col.", call. = FALSE)
+  }
+  needed_stats <- c(label_col, if (p_label == "p") p_col, facet_cols, if (!is.null(fill_col)) x_col)
   missing_stats <- setdiff(needed_stats, names(stats))
   if (length(missing_stats) > 0) stop("stats has no column(s): ", paste(missing_stats, collapse = ", "), call. = FALSE)
+  if (p_label == "p" && !is.numeric(stats[[p_col]])) stop("p_col (", p_col, ") is not numeric.", call. = FALSE)
   missing_data <- setdiff(c(x_col, y_col, facet_cols, fill_col), names(data))
   if (length(missing_data) > 0) stop("data has no column(s): ", paste(missing_data, collapse = ", "), call. = FALSE)
 
-  stats$label <- as.character(stats[[label_col]])
-  if (hide_ns) stats <- stats[is.na(stats$label) | stats$label != "ns", , drop = FALSE]
+  if (hide_ns) {
+    not_significant <- if (!is.null(label_col)) {
+      !is.na(stats[[label_col]]) & as.character(stats[[label_col]]) == "ns"
+    } else {
+      !is.na(stats[[p_col]]) & stats[[p_col]] >= 0.05
+    }
+    stats <- stats[!not_significant, , drop = FALSE]
+  }
+  stats$label <- if (p_label == "p") format_p_label(stats[[p_col]]) else as.character(stats[[label_col]])
 
   # ---- plotted values, on the scale of the axis ----
   keep <- !is.na(data[[x_col]]) & !is.na(data[[y_col]])
@@ -171,4 +198,11 @@ add_bracket_positions <- function(stats,
   rownames(out) <- NULL
   for (col in c("xmin", "xmax", "y.position")) if (!col %in% names(out)) out[[col]] <- numeric(0)
   out
+}
+
+#' p-values as bracket labels: "p = 0.032" (2 significant digits) or "p < 0.001"; NA stays NA
+#' @noRd
+format_p_label <- function(p) {
+  ifelse(is.na(p), NA_character_,
+         ifelse(p < 0.001, "p < 0.001", paste("p =", formatC(signif(p, 2), digits = 2, format = "fg", flag = "#"))))
 }

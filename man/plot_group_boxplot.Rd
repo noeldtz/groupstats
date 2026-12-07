@@ -11,6 +11,8 @@ plot_group_boxplot(
   facet_col = NULL,
   stats = NULL,
   label_col = NULL,
+  p_label = c("symbol", "p"),
+  p_col = NULL,
   fill_col = NULL,
   id_col = NULL,
   title = NULL,
@@ -41,7 +43,13 @@ plot_group_boxplot(
 \item{stats}{test results with group1, group2 and a label; NULL = no brackets.
 Comparisons without a p-value are not drawn.}
 
-\item{label_col}{label column of stats, see \code{\link{add_bracket_positions}}.}
+\item{label_col}{symbol column of stats, see \code{\link{add_bracket_positions}}.}
+
+\item{p_label}{what the brackets show: "symbol" (default; *, **, ns, ...) or "p" (the p-value,
+"p = 0.032" or "p < 0.001"), see \code{\link{add_bracket_positions}}.}
+
+\item{p_col}{p-value column of stats for \code{p_label = "p"}; default the adjusted p-value
+when there is one.}
 
 \item{fill_col}{column with the groups within each x level; NULL = colour by x_col.}
 
@@ -91,4 +99,5 @@ d <- data.frame(patient = rep(1:10, 3), timepoint = rep(c("t0", "t1", "t2"), eac
                 value = rnorm(30, rep(c(0, 1, 2), each = 10)))
 res <- calc_lmm(d, x_col = "timepoint", y_col = "value", id_col = "patient")
 print(plot_group_boxplot(d, "timepoint", "value", stats = res, id_col = "patient"))
+print(plot_group_boxplot(d, "timepoint", "value", stats = res, id_col = "patient", p_label = "p"))
 }
