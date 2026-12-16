@@ -1,3 +1,19 @@
+# groupstats 0.9.0
+
+* New time-course functions, moved from the CAR T-cell PhD analysis pipeline, for any time unit
+  (days after infusion, hours of an Incucyte run, ...):
+  * `calc_interval_auc()`: trapezoid area per interval between consecutive measurements.
+  * `filter_auc_window()`: AUC, time-averaged AUC and Cmax/Tmax within a time window, with optional
+    extrapolation of the edges. The grouping columns are taken from the output of
+    `calc_interval_auc()`.
+  * `loess_curve()`: LOESS curves per group with a subject-bootstrap, analytic or no interval.
+* Generic names compared with the pipeline versions: `time_col` and `group_cols` (and `x` and
+  `id_col` of `loess_curve()`) have no default; `max_extrapolated_days` is `max_extrapolated`,
+  output columns `duration_days` and `extrapolated_days` are `duration` and `extrapolated_time`;
+  `loess_curve()` arguments `weight_per_patient` and `min_patients` are `weight_per_id` and
+  `min_ids`, output column `n_patients` is `n_ids`. Results are otherwise unchanged.
+* No changes to the statistics or plots.
+
 # groupstats 0.8.0
 
 * `plot_group_boxplot()` and `add_bracket_positions()`: new `p_label = "p"` shows the p-value on the

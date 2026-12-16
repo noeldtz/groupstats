@@ -59,6 +59,12 @@
 #' Column names with spaces (e.g. "ALL status before LD") work in all calc_* functions except
 #' calc_lmm / calc_glmm, which need syntactic names.
 #'
+#' @section Time courses:
+#' calc_interval_auc and filter_auc_window give the area under the curve, time-averaged AUC
+#' and peak (Cmax / Tmax) per trajectory within a time window; loess_curve gives LOESS
+#' curves per group with a subject-bootstrap interval. Any time unit works (days, hours).
+#' These summarise measurements; they run no tests.
+#'
 #' @keywords internal
 "_PACKAGE"
 
@@ -96,9 +102,11 @@ NULL
 #' @keywords internal
 NULL
 
-# Column names used inside dplyr / rstatix pipelines (non-standard evaluation)
+# Column names used inside dplyr / rstatix / data.table code (non-standard evaluation)
 utils::globalVariables(c(
   ".", ".complete", ".group", ".n_levels_total", ".value", "df", "dummy_var", "group",
   "group1", "group2", "homogeneity_ok", "n", "normality_ok", "p", "p-value", "statistic",
-  "value", "var1", "var2", "variable"
+  "value", "var1", "var2", "variable",
+  ".N", ":=", "AUC", "Cmax", "dt", "duration", "n_obs_in_window", "seg_auc", "t_end", "t_start",
+  "time_avg_AUC", "y_end", "y_start"
 ))

@@ -71,6 +71,14 @@ Column names with spaces (e.g. "ALL status before LD") work in all calc_* functi
 calc_lmm / calc_glmm, which need syntactic names.
 }
 
+\section{Time courses}{
+
+calc_interval_auc and filter_auc_window give the area under the curve, time-averaged AUC
+and peak (Cmax / Tmax) per trajectory within a time window; loess_curve gives LOESS
+curves per group with a subject-bootstrap interval. Any time unit works (days, hours).
+These summarise measurements; they run no tests.
+}
+
 \seealso{
 Useful links:
 \itemize{

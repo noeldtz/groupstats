@@ -88,6 +88,25 @@ per time point, `aes(fill = response)` with `position_dodge(0.8)`): test with
 `grouping_cols = "timepoint"` and use `fill_col = "response"`. For `scale_y_log10()`
 use `y_trans = "log10"`; for `facet_wrap(scales = "free_x")` use `free_x = TRUE`.
 
+## Time courses
+
+Summaries of measurements over time, in any time unit (days after infusion, hours of an
+Incucyte run). They describe the data and run no tests; compare their results between groups
+with the `calc_*` functions.
+
+```r
+intervals <- calc_interval_auc(incucyte, time_col = "hours", value_col = "confluence",
+                               group_cols = c("well", "condition"))
+auc <- filter_auc_window(intervals, t_start = 0, t_end = 72)   # AUC, time_avg_AUC, Cmax, Tmax
+curves <- loess_curve(incucyte, x = "hours", y = "confluence", id_col = "well",
+                      group_cols = "condition", grid_step = 2, min_ids = 3)
+```
+
+`filter_auc_window()` clips the window to the observed range, or with
+`allow_extrapolation = TRUE` extends the first and last segment to the window edges
+(`max_extrapolated` limits how far). `loess_curve()` resamples whole subjects (`id_col`)
+for its bootstrap interval, so repeated measurements per subject are accounted for.
+
 ## Changing the functions
 
 1. Clone this repository, open `groupstats.Rproj` and install the development packages

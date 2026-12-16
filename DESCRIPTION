@@ -1,6 +1,6 @@
 Package: groupstats
 Title: Group Comparisons for Sample-Level Data
-Version: 0.8.0
+Version: 0.9.0
 Authors@R:
     person("Noel", "Dautzenberg", role = c("aut", "cre"),
            email = "n.m.m.dautzenberg-2@prinsesmaximacentrum.nl")
@@ -10,7 +10,8 @@ Description: Statistical tests between groups for long-format sample-level data
     generalised mixed models and correlations. Every function returns one row per
     comparison with raw and multiple-testing corrected p-values. Plots
     (boxplots with significance brackets, forest and volcano plots, heatmaps and more)
-    draw these results.
+    draw these results. Time-course summaries (area under the curve, peak and LOESS
+    curves with subject-bootstrap intervals) describe measurements over time.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = FALSE)
