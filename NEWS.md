@@ -1,3 +1,27 @@
+# groupstats 0.10.0
+
+* New survival functions, moved from the CAR T-cell PhD analysis pipeline:
+  * Univariable tests for many variables in long format, FDR-adjusted: `uni_cph_num()` and
+    `uni_cph_cat()` (Cox; likelihood-ratio p-values, Firth's penalised Cox for unstable fits,
+    cause-specific Cox or Fine-Gray for competing risks), `uni_logr_cat()` (log-rank) and
+    `uni_gray_cat()` (Gray's test).
+  * `covariate_effect_cph()`: change in the hazard ratio of one variable after adjustment for
+    each covariate (confounding check).
+  * `calc_followup_metrics()`: reverse Kaplan-Meier median follow-up, observed times,
+    person-time, Clark's completeness and cumulative incidence at chosen times.
+  * `plot_km_model()` and `plot_cuminc_model()`: Kaplan-Meier and cumulative incidence curves
+    with log-rank / Gray's test p-value and risk table.
+  * Helpers: `resolve_event_of_interest()`, `event_indicator()`, `unscaled_hr()` and
+    `drop_empty_event_levels()`.
+* Changes compared with the pipeline versions: the event of interest is `event_of_interest`
+  in every function (`outcome` in `uni_gray_cat()` and `plot_cuminc_model()` before);
+  `calc_followup_metrics()` has `censored_level = "censored"` as default (pass the censoring
+  level(s) of your data); `plot_km_model()` no longer fails when the data has other columns
+  named `time`, `status` or `group`. Results are otherwise unchanged.
+* survival is a new import; coxphf, ggsci, ggsurvfit, survminer and tidycmprsk are suggested
+  (the functions that need them stop with a message when they are missing).
+* No changes to the existing statistics or plots.
+
 # groupstats 0.9.0
 
 * New time-course functions, moved from the CAR T-cell PhD analysis pipeline, for any time unit

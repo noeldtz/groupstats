@@ -31,6 +31,7 @@ using the same version of the tests. `packageVersion("groupstats")` and
 | categorical              | `uni_binary_cat` (Fisher, 2 groups), `calc_chisq` | `calc_mcnemar` (binary, 2 levels) |
 | counts, repeated         |                                      | `calc_glmm`                                |
 | correlation              | `calc_correlation`, `calc_cor_matrix` |                                           |
+| time to event            | see [Survival](#survival)            |                                            |
 
 `?groupstats` describes the arguments shared by the `calc_*` functions
 (`x_col`, `y_col`, `grouping_cols`, `baseline`, `p.adj.method`, `p.adj.scope`);
@@ -106,6 +107,38 @@ curves <- loess_curve(incucyte, x = "hours", y = "confluence", id_col = "well",
 `allow_extrapolation = TRUE` extends the first and last segment to the window edges
 (`max_extrapolated` limits how far). `loess_curve()` resamples whole subjects (`id_col`)
 for its bootstrap interval, so repeated measurements per subject are accounted for.
+
+## Survival
+
+Univariable survival tests for many variables at once, on long data (one row per subject
+and variable), with FDR-adjusted p-values. Competing risks use a status factor with the
+censoring level first; `event_of_interest` is a level name or its position among the events.
+
+| Predictor | Function |
+|---|---|
+| numeric (Cox; HR per SD or per unit) | `uni_cph_num` |
+| categorical (Cox; vs a reference, one vs rest, or vs the average) | `uni_cph_cat` |
+| categorical (log-rank) | `uni_logr_cat` |
+| categorical, competing risks (Gray's test) | `uni_gray_cat` (needs tidycmprsk) |
+| confounding check of one variable | `covariate_effect_cph` |
+
+`uni_cph_num()` and `uni_cph_cat()` test with likelihood-ratio tests, switch to Firth's
+penalised Cox for unstable fits (needs coxphf) and, for competing risks, fit cause-specific
+Cox and Fine-Gray (the other model as `fg_*` / `cs_*` columns). `calc_followup_metrics()`
+reports follow-up (reverse Kaplan-Meier median, person-time, Clark's completeness) and the
+cumulative incidence at chosen times.
+
+```r
+cox <- uni_cph_num(cytokine_long, var_col = "variable", val_col = "value",
+                   time_col = "time", status_col = "status",
+                   competing_method = "cause_specific", event_of_interest = "relapse")
+plot_cuminc_model(patients, time_col = "time", status_col = "status", group_col = "response",
+                  event_of_interest = "relapse", save_path = "relapse.png")
+```
+
+`plot_km_model()` (needs survminer) and `plot_cuminc_model()` (needs tidycmprsk, ggsurvfit,
+ggsci and survminer) draw Kaplan-Meier and cumulative incidence curves with the log-rank or
+Gray's test p-value and a risk table.
 
 ## Changing the functions
 

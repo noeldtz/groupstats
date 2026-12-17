@@ -65,6 +65,17 @@
 #' curves per group with a subject-bootstrap interval. Any time unit works (days, hours).
 #' These summarise measurements; they run no tests.
 #'
+#' @section Survival:
+#' Univariable tests for many variables in long format (one row per subject and variable),
+#' FDR-adjusted: uni_cph_num (numeric, Cox), uni_cph_cat (categorical, Cox), uni_logr_cat
+#' (log-rank), uni_gray_cat (Gray's test, competing risks); covariate_effect_cph checks
+#' confounding of one variable. Competing risks: a status factor with the censoring level
+#' first and event_of_interest (level name or position among the events); Cox models are
+#' cause-specific or Fine-Gray. calc_followup_metrics reports follow-up; plot_km_model and
+#' plot_cuminc_model draw Kaplan-Meier and cumulative incidence curves. Firth's regression,
+#' Gray's test and the curves need the suggested packages coxphf, tidycmprsk, ggsurvfit,
+#' ggsci and survminer.
+#'
 #' @keywords internal
 "_PACKAGE"
 
@@ -84,6 +95,13 @@
 #' @importFrom stats p.adjust shapiro.test wilcox.test median sd IQR qnorm lm residuals
 #' @importFrom stats as.formula gaussian
 #' @importFrom utils txtProgressBar setTxtProgressBar capture.output
+#' @importFrom dplyr count pull if_else desc slice any_of
+#' @importFrom tidyr drop_na
+#' @importFrom survival Surv coxph finegray survdiff survfit
+#' @importFrom stats coef vcov pchisq pnorm contr.sum
+#' @importFrom utils tail
+#' @importFrom grDevices png pdf dev.off
+#' @importFrom rlang .env
 NULL
 
 #' Arguments shared by the calc_* functions
@@ -108,5 +126,6 @@ utils::globalVariables(c(
   "group1", "group2", "homogeneity_ok", "n", "normality_ok", "p", "p-value", "statistic",
   "value", "var1", "var2", "variable",
   ".N", ":=", "AUC", "Cmax", "dt", "duration", "n_obs_in_window", "seg_auc", "t_end", "t_start",
-  "time_avg_AUC", "y_end", "y_start"
+  "time_avg_AUC", "y_end", "y_start",
+  "fgwt", "group_n", "status", "time"
 ))

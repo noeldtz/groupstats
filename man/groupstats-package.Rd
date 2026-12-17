@@ -79,6 +79,19 @@ curves per group with a subject-bootstrap interval. Any time unit works (days, h
 These summarise measurements; they run no tests.
 }
 
+\section{Survival}{
+
+Univariable tests for many variables in long format (one row per subject and variable),
+FDR-adjusted: uni_cph_num (numeric, Cox), uni_cph_cat (categorical, Cox), uni_logr_cat
+(log-rank), uni_gray_cat (Gray's test, competing risks); covariate_effect_cph checks
+confounding of one variable. Competing risks: a status factor with the censoring level
+first and event_of_interest (level name or position among the events); Cox models are
+cause-specific or Fine-Gray. calc_followup_metrics reports follow-up; plot_km_model and
+plot_cuminc_model draw Kaplan-Meier and cumulative incidence curves. Firth's regression,
+Gray's test and the curves need the suggested packages coxphf, tidycmprsk, ggsurvfit,
+ggsci and survminer.
+}
+
 \seealso{
 Useful links:
 \itemize{
