@@ -60,6 +60,19 @@ test_that("filter_auc_window extrapolates the edges and drops series beyond max_
   expect_error(filter_auc_window(make_series(), t_start = 0, t_end = 5), "calc_interval_auc")
 })
 
+test_that("filter_auc_window handles an integer time column without measurements in the window", {
+  # "a" has measurements inside the window, "b" only after it: Tmax is a time for the one
+  # and NA for the other, so both must be doubles even when the time column is integer
+  d <- data.frame(id = rep(c("a", "b"), each = 3), time = as.integer(c(1, 5, 10, 40, 45, 50)),
+                  value = c(1, 2, 3, 1, 2, 3))
+  intervals <- calc_interval_auc(d, time_col = "time", value_col = "value", group_cols = "id")
+  res <- filter_auc_window(intervals, t_start = 0, t_end = 28, min_obs_in_window = 1)
+  expect_type(res$Tmax, "double")
+  expect_type(res$duration, "double")
+  expect_equal(res$id, "a")       # b has no measurement in the window and is dropped
+  expect_equal(res$Tmax, 10)
+})
+
 test_that("filter_auc_window keeps negative AUCs with NA on the log scale", {
   d <- data.frame(id = "a", time = c(0, 1, 2), value = c(-1, -2, -1))
   res <- filter_auc_window(calc_interval_auc(d, "time", "value", "id"), t_start = 0, t_end = 2)

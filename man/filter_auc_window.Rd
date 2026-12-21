@@ -36,6 +36,7 @@ data frame with one row per trajectory: the grouping columns, n_obs_in_window,
   duration (time covered), AUC, extrapolated (TRUE when part of the window was
   extrapolated), extrapolated_time, Cmax, Tmax, time_avg_AUC (AUC / duration),
   log_AUC, log_time_avg_AUC and log_Cmax. Trajectories without a finite AUC are dropped.
+  The numeric columns are doubles, also when the time or value column is integer.
 }
 \description{
 AUC of each trajectory's piecewise-linear curve within [t_start, t_end], from the

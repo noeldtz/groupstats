@@ -94,6 +94,7 @@ calc_interval_auc <- function(data, time_col, value_col = "value", group_cols = 
 #'   duration (time covered), AUC, extrapolated (TRUE when part of the window was
 #'   extrapolated), extrapolated_time, Cmax, Tmax, time_avg_AUC (AUC / duration),
 #'   log_AUC, log_time_avg_AUC and log_Cmax. Trajectories without a finite AUC are dropped.
+#'   The numeric columns are doubles, also when the time or value column is integer.
 #' @examples
 #' d <- data.frame(well = rep(c("A1", "A2"), each = 4), hours = rep(c(0, 12, 24, 48), 2),
 #'                 confluence = c(5, 10, 20, 40, 5, 8, 12, 15))
@@ -121,6 +122,11 @@ filter_auc_window <- function(intervals,
   win_end <- t_end
 
   window_auc <- function(t, y) {
+    # Always compute on doubles: with an integer time column, Tmax and duration would be
+    # integer for a trajectory with measurements in the window but NA_real_ (double) for
+    # one without, and data.table cannot combine those two types across groups.
+    t <- as.numeric(t)
+    y <- as.numeric(y)
     in_win <- t >= win_start & t <= win_end
     n_obs <- sum(in_win)
     # Peak among the observed measurements in the window (earliest if tied)

@@ -1,3 +1,9 @@
+# groupstats 0.10.1
+
+* `filter_auc_window()` no longer fails with "Column types must be consistent for each group"
+  when the time column is an integer and a trajectory has no measurements inside the window.
+  The returned numeric columns are now always doubles.
+
 # groupstats 0.10.0
 
 * New survival functions, moved from the CAR T-cell PhD analysis pipeline:
