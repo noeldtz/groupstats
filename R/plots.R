@@ -268,11 +268,24 @@ plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colou
 #' @param filename   optional file to save the plot in (the folder is created if needed).
 #' @param plot_width,plot_height,res size (mm; NULL = from the number of labelled variables) and resolution.
 #' @param title,xlab,ylab labels.
+#' @param direction_labels optional c(negative side, positive side): what a negative and a positive effect
+#'   mean, e.g. \code{c("Higher at day 0", "Higher at day 14")}. Drawn with an arrow in the bottom-left and
+#'   bottom-right corner of the panel, in the colours of the decreased and increased variables; the y-axis
+#'   is extended slightly below 0 to make room. For \code{\link{uni_wilcox}} results, log2_fc is
+#'   log2(median group 2 / median group 1), so a positive effect means higher in group 2. NULL = no labels.
 #' @return the ggplot object (invisibly); NULL if there is nothing to plot.
+#' @examples
+#' res <- data.frame(variable = letters[1:4], log2_fc = c(-2, 0.1, 1, 3), p_adjusted_fdr = c(0.001, 0.5, 0.2, 0.01))
+#' plot_volcano(res, direction_labels = c("Higher at day 0", "Higher at day 14"))
 #' @export
 plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", pvalue_col = "p_adjusted_fdr",
                          p_thresh = 0.05, fc_thresh = 0.5, filename = NULL, plot_width = NULL, plot_height = NULL,
-                         title = "Volcano Plot", xlab = "log2 fold-change", ylab = "-log10 (p-value)", res = 300) {
+                         title = "Volcano Plot", xlab = "log2 fold-change", ylab = "-log10 (p-value)", res = 300,
+                         direction_labels = NULL) {
+  if (!is.null(direction_labels) &&
+      (!is.character(direction_labels) || length(direction_labels) != 2 || anyNA(direction_labels))) {
+    stop("`direction_labels` must be NULL or two strings: c(negative side, positive side).", call. = FALSE)
+  }
   df <- as.data.frame(results_df)
   df <- df[is.finite(df[[val_col]]) & !is.na(df[[pvalue_col]]), , drop = FALSE]
   if (nrow(df) == 0) {
@@ -284,6 +297,13 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
   highlighted <- df[df[[pvalue_col]] < p_thresh & abs(df$.value) > fc_thresh, , drop = FALSE]
   highlighted$.direction <- ifelse(highlighted$.value > 0, "Increased", "Decreased")
   x_max <- max(abs(df$.value))
+  direction_colours <- c(Increased = "#D55E00", Decreased = "#0072B2")
+  # With direction labels the y-axis starts a little below 0, so the labels in the bottom corners sit
+  # under the points with p close to 1 instead of on top of them.
+  y_lim <- if (is.null(direction_labels)) NULL else {
+    y_top <- max(df$.logp, -log10(p_thresh))
+    c(-0.08 * y_top, y_top)
+  }
 
   p <- ggplot(df, aes(x = .data$.value, y = .data$.logp)) +
     geom_point(alpha = 0.2, colour = "grey40") +
@@ -293,11 +313,16 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
     theme_minimal(base_size = 12) +
     theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", size = 14, hjust = 0.5),
           legend.position = "none") +
-    coord_cartesian(xlim = c(-x_max, x_max))
+    coord_cartesian(xlim = c(-x_max, x_max), ylim = y_lim)
+  if (!is.null(direction_labels)) {
+    p <- p + annotate("text", x = c(-Inf, Inf), y = -Inf, hjust = c(-0.03, 1.03), vjust = -0.4,
+                      label = c(paste("\u2190", direction_labels[1]), paste(direction_labels[2], "\u2192")),
+                      colour = direction_colours[c("Decreased", "Increased")], fontface = "bold", size = 3.5)
+  }
   if (nrow(highlighted) > 0) {
     p <- p +
       geom_point(data = highlighted, aes(colour = .data$.direction)) +
-      scale_colour_manual(values = c(Increased = "#D55E00", Decreased = "#0072B2")) +
+      scale_colour_manual(values = direction_colours) +
       ggrepel::geom_label_repel(data = highlighted, aes(label = .data[[var_col]]), fill = "white",
                                 colour = "black", box.padding = 0.3, segment.color = "grey",
                                 max.overlaps = Inf, size = 3.5, seed = 2024)

@@ -17,7 +17,8 @@ plot_volcano(
   title = "Volcano Plot",
   xlab = "log2 fold-change",
   ylab = "-log10 (p-value)",
-  res = 300
+  res = 300,
+  direction_labels = NULL
 )
 }
 \arguments{
@@ -32,6 +33,12 @@ plot_volcano(
 \item{plot_width, plot_height, res}{size (mm; NULL = from the number of labelled variables) and resolution.}
 
 \item{title, xlab, ylab}{labels.}
+
+\item{direction_labels}{optional c(negative side, positive side): what a negative and a positive effect
+mean, e.g. \code{c("Higher at day 0", "Higher at day 14")}. Drawn with an arrow in the bottom-left and
+bottom-right corner of the panel, in the colours of the decreased and increased variables; the y-axis
+is extended slightly below 0 to make room. For \code{\link{uni_wilcox}} results, log2_fc is
+log2(median group 2 / median group 1), so a positive effect means higher in group 2. NULL = no labels.}
 }
 \value{
 the ggplot object (invisibly); NULL if there is nothing to plot.
@@ -40,4 +47,8 @@ the ggplot object (invisibly); NULL if there is nothing to plot.
 Variables below the p-value threshold and beyond the effect threshold are coloured and labelled.
 The default columns are those of \code{\link{uni_wilcox}}. Variables without a finite effect or
 without a p-value are left out.
+}
+\examples{
+res <- data.frame(variable = letters[1:4], log2_fc = c(-2, 0.1, 1, 3), p_adjusted_fdr = c(0.001, 0.5, 0.2, 0.01))
+plot_volcano(res, direction_labels = c("Higher at day 0", "Higher at day 14"))
 }

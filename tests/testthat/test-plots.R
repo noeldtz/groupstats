@@ -28,6 +28,16 @@ test_that("a volcano plot highlights significant variables, also with p = 0, or 
   expect_no_error(ggplot2::ggplot_build(plot_volcano(res, fc_thresh = 10)))
 })
 
+test_that("a volcano plot labels the direction of the effect on each side", {
+  p <- plot_volcano(res, direction_labels = c("Higher in A", "Higher in B"))
+  txt <- ggplot2::layer_data(p, 4)
+  expect_equal(txt$label, c("\u2190 Higher in A", "Higher in B \u2192"))
+  expect_equal(txt$colour, c("#0072B2", "#D55E00"))   # blue = decreased (left), orange = increased (right)
+  expect_lt(ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y.range[1], 0)   # room below the points
+  expect_no_error(ggplot2::ggplot_build(plot_volcano(res, fc_thresh = 10, direction_labels = c("A", "B"))))
+  expect_error(plot_volcano(res, direction_labels = "A"), "two strings")
+})
+
 test_that("a composition shows the mean per part", {
   d <- data.frame(tp = rep(c("t0", "t1"), each = 4), cell = c("T", "B"), pct = c(70, 30, 60, 40, 50, 50, 40, 60))
   m <- plot_composition(d, "tp", "pct", "cell")$data

@@ -86,6 +86,7 @@
 #' @importFrom ggplot2 expansion labs theme theme_minimal element_text element_blank facet_wrap ggsave
 #' @importFrom ggplot2 geom_vline geom_hline geom_errorbar geom_segment geom_text geom_col position_stack
 #' @importFrom ggplot2 scale_x_log10 scale_x_continuous scale_colour_viridis_c coord_cartesian geom_smooth
+#' @importFrom ggplot2 annotate
 #' @importFrom rlang .data
 #' @importFrom tibble tibble
 #' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test

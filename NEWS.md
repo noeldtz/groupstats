@@ -3,6 +3,9 @@
 * `filter_auc_window()` no longer fails with "Column types must be consistent for each group"
   when the time column is an integer and a trajectory has no measurements inside the window.
   The returned numeric columns are now always doubles.
+* `plot_volcano()` has a new argument `direction_labels = c(negative side, positive side)`, drawn
+  with an arrow in the bottom corners of the panel (e.g. "← Higher at day 0", "Higher at day 14 →")
+  so the plot says which side means higher in which group. The default (NULL) leaves the plot unchanged.
 
 # groupstats 0.10.0
 
