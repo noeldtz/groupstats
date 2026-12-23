@@ -77,6 +77,9 @@ it like that data; it may not load in another ggplot2 version. The saved object 
 the image in mm in its attribute `groupstats_size` (`c(width = , height = )`), so a figure builder
 can give each panel the room it was saved with.
 
+All plots use `theme_minimal()` (the survival curves the survminer theme), or the project theme
+in `options(groupstats.theme = <a ggplot2 theme>)`; `plot_theme()` returns it.
+
 For other plots, `add_bracket_positions()` adds the bracket positions
 (`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for
 `ggpubr::stat_pvalue_manual()`. Each bracket starts just above the data between its own

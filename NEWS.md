@@ -1,3 +1,12 @@
+# groupstats 0.14.0
+
+* New option `groupstats.theme`: a complete ggplot2 theme (e.g.
+  `options(groupstats.theme = ggplot2::theme_bw())`) that all plots of the package use instead of
+  `theme_minimal()`, so a project can give them its own theme. `plot_theme()` returns it (or the
+  default `theme_minimal()`) and stops when the option is not a ggplot2 theme. The Kaplan-Meier
+  and cumulative incidence curves (and their risk tables) use it too, instead of the survminer
+  theme. Nothing changes without the option.
+
 # groupstats 0.13.0
 
 * `plot_km_model()` and `plot_cuminc_model()` have a new argument `palette` for the colours of

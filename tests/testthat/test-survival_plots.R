@@ -68,3 +68,18 @@ test_that("the survival curves take their colours from `palette`", {
   expect_error(plot_cuminc_model(d, time_col = "time", status_col = "status", group_col = "grp",
                                  event_of_interest = "relapse", palette = c(A = "red")), "no colour")
 })
+
+test_that("the survival curves take the theme of the option groupstats.theme", {
+  skip_if_not_installed("survminer")
+  d <- sim_curve_data()
+  old <- options(groupstats.theme = ggplot2::theme_bw(base_size = 9))
+  on.exit(options(old))
+  km <- suppressMessages(plot_km_model(d, time_col = "time", status_col = "event", group_col = "grp"))
+  expect_equal(km$plot$theme$text$size, 9)
+  skip_if_not_installed("tidycmprsk")
+  skip_if_not_installed("ggsurvfit")
+  skip_if_not_installed("ggsci")
+  ci <- suppressMessages(plot_cuminc_model(d, time_col = "time", status_col = "status", group_col = "grp",
+                                           event_of_interest = "relapse", risk_table = FALSE))
+  expect_equal(ci$theme$text$size, 9)
+})

@@ -96,6 +96,25 @@ text_sizes <- function(grob) {
     rot = rot)
 }
 
+#' The theme of the plots of this package
+#'
+#' The option \code{groupstats.theme} (a complete ggplot2 theme, e.g.
+#' \code{options(groupstats.theme = ggplot2::theme_bw())}) gives all plots of the package one
+#' project theme; without it they use \code{theme_minimal(base_size)}. Settings a plot needs
+#' (e.g. rotated axis labels) are added on top of it.
+#'
+#' @param base_size base font size of the default theme.
+#' @return a ggplot2 theme.
+#' @examples
+#' plot_theme()
+#' @export
+plot_theme <- function(base_size = 12) {
+  theme <- getOption("groupstats.theme")
+  if (is.null(theme)) return(theme_minimal(base_size = base_size))
+  if (!inherits(theme, "theme")) stop("The option groupstats.theme must be a ggplot2 theme, e.g. ggplot2::theme_bw().")
+  theme
+}
+
 #' Save a ggplot in the size it needs
 #'
 #' ggsave() with the size from \code{\link{plot_size}}: the file grows with the number of categories
@@ -202,7 +221,7 @@ plot_forest <- function(results_df, var_col, val_col, error_min_col, error_max_c
                   orientation = "y", width = 0.2, linewidth = 0.8) +
     geom_point(size = 3) +
     labs(title = title, subtitle = subtitle, x = xlab, y = ylab, colour = colour_col) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", size = 14),
           legend.position = "bottom")
   if (!is.null(colour_vals)) p <- p + scale_colour_manual(values = colour_vals)
@@ -250,7 +269,7 @@ plot_lollipop <- function(results_df, var_col, val_col, colour_col = NULL, colou
                                  linewidth = 0.8), colour)) +
     do.call(geom_point, c(list(size = 3), colour)) +
     labs(title = title, subtitle = subtitle, x = xlab, y = ylab, colour = colour_col) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
           plot.title = element_text(face = "bold", size = 14), legend.position = "bottom")
   if (!is.null(colour_vals)) {
@@ -324,7 +343,7 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
     geom_hline(yintercept = -log10(p_thresh), colour = "red", linetype = "dashed", linewidth = 0.6) +
     geom_vline(xintercept = c(-fc_thresh, fc_thresh), colour = "red", linetype = "dashed", linewidth = 0.6) +
     labs(title = title, x = xlab, y = ylab) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", size = 14, hjust = 0.5),
           legend.position = "none") +
     coord_cartesian(xlim = c(-x_max, x_max), ylim = y_lim)
@@ -412,7 +431,7 @@ plot_correlation <- function(data, x_col, y_col, facet_col = NULL, stats = NULL,
   p <- p +
     scale_y_continuous(expand = expansion(mult = c(0.05, if (is.null(labels)) 0.05 else 0.15))) +
     labs(title = title, subtitle = subtitle, x = xlab, y = ylab, colour = colour_col) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", size = 14))
   if (!is.null(colour_col) && !is.null(palette) && !is.numeric(data[[colour_col]]) &&
       (is.null(names(palette)) || all(levels(data[[colour_col]]) %in% names(palette)))) {
@@ -506,7 +525,7 @@ plot_composition <- function(data, x_col, y_col, part_col, facet_col = NULL, agg
   p <- ggplot(means, aes(x = .data[[x_col]], y = .data$.mean, fill = .data[[part_col]])) +
     geom_col(position = position, colour = "white", linewidth = 0.2, width = 0.75) +
     labs(title = title, x = xlab, y = ylab, fill = legend) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(plot.title = element_text(face = "bold"), axis.text.x = element_text(angle = 45, hjust = 1),
           panel.grid.major.x = element_blank(), panel.grid.minor = element_blank())
   if (position == "fill") p <- p + scale_y_continuous(labels = function(x) 100 * x)
@@ -548,7 +567,7 @@ plot_contingency_barplot <- function(data, cluster_col, outcome_col, color_palet
     geom_text(aes(label = paste0("n = ", .data$.n, "\n(", round(.data$.pct), "%)")),
               position = position_stack(vjust = 0.5), size = 3, colour = "white", fontface = "bold") +
     labs(title = title, subtitle = subtitle, x = xlab, y = ylab, fill = outcome_col) +
-    theme_minimal() +
+    plot_theme(base_size = 11) +
     theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid.major.x = element_blank(),
           plot.title = element_text(face = "bold", size = 12),
           plot.subtitle = element_text(face = "italic", size = 10, colour = "grey30"))

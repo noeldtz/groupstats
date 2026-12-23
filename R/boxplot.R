@@ -92,7 +92,7 @@ plot_group_boxplot <- function(data, x_col, y_col, facet_col = NULL, stats = NUL
     geom_point(position = point_position, size = 1.5, alpha = 0.8) +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
     labs(title = title, subtitle = subtitle, x = xlab, y = ylab, fill = group_col, colour = group_col) +
-    theme_minimal(base_size = 12) +
+    plot_theme() +
     theme(axis.text.x = element_text(angle = 45, hjust = 1, face = "bold"),
           panel.grid.minor = element_blank())
   if (!is.null(palette) && (is.null(names(palette)) || all(levels(data[[group_col]]) %in% names(palette)))) {

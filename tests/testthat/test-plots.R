@@ -156,3 +156,16 @@ test_that("a correlation plot with colours and without stats can be saved", {
   plot_correlation(d, "x", "y", colour_col = "g", palette = c(a = "red", b = "blue"), file = file)
   expect_true(file.exists(file))
 })
+
+test_that("the plots take the theme of the option groupstats.theme", {
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(factor(carb), mpg)) + ggplot2::geom_boxplot()
+  expect_equal(plot_theme(), ggplot2::theme_minimal(base_size = 12))
+  old <- options(groupstats.theme = ggplot2::theme_bw(base_size = 9))
+  on.exit(options(old))
+  expect_equal(plot_theme(), ggplot2::theme_bw(base_size = 9))
+  d <- data.frame(g = rep(c("a", "b"), each = 5), y = 1:10)
+  bp <- plot_group_boxplot(d, x_col = "g", y_col = "y")
+  expect_equal(bp$theme$text$size, 9)
+  options(groupstats.theme = "bw")
+  expect_error(plot_theme(), "must be a ggplot2 theme")
+})

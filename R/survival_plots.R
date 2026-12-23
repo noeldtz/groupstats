@@ -28,6 +28,13 @@ save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_
   }
 }
 
+#' Theme of the survival curves: the option groupstats.theme (plot_theme()), otherwise the
+#' survminer theme
+#' @noRd
+curve_theme <- function() {
+  if (is.null(getOption("groupstats.theme"))) survminer::theme_survminer() else plot_theme()
+}
+
 #' Colours of the curves, one per group, from a named or unnamed `palette`
 #'
 #' A named palette needs a colour for every group; an unnamed one is used in the order of
@@ -255,6 +262,8 @@ plot_km_model <- function(data,
       ylab = ylab,
       palette = curve_palette,
       font.submain = c(10, "italic", "black"),
+      ggtheme = curve_theme(),
+      tables.theme = curve_theme(),
       xlim = c(0, x_max),
       ylim = c(y_min, 1),
       break.time.by = time_interval
@@ -274,6 +283,8 @@ plot_km_model <- function(data,
       ylab = ylab,
       palette = "jco",
       font.submain = c(10, "italic", "black"),
+      ggtheme = curve_theme(),
+      tables.theme = curve_theme(),
       xlim = c(0, x_max),
       ylim = c(y_min, 1),
       break.time.by = time_interval
@@ -514,7 +525,7 @@ plot_cuminc_model <- function(data,
       limits = c(0, y_max)
     ) +
     curve_scales +
-    survminer::theme_survminer() +
+    curve_theme() +
     theme(
       plot.subtitle = element_text(size = 10, face = "italic", color = "black")
     )
