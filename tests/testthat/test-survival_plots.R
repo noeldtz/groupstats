@@ -37,3 +37,34 @@ test_that("plot_cuminc_model draws the event of interest and checks it", {
   expect_error(plot_cuminc_model(d, time_col = "time", status_col = "status", event_of_interest = "other"),
                "does not occur")
 })
+
+test_that("the survival curves take their colours from `palette`", {
+  skip_if_not_installed("survminer")
+  d <- sim_curve_data()
+  pal <- c(B = "#d73027", A = "#2b83ba", C = "#000000")
+  colours_of <- function(p) unique(ggplot2::layer_data(p, 1)$colour)
+  km <- suppressMessages(plot_km_model(d, time_col = "time", status_col = "event", group_col = "grp",
+                                       palette = pal))
+  expect_setequal(colours_of(km$plot), pal[c("A", "B")])
+  km_split <- suppressMessages(plot_km_model(d, time_col = "time", status_col = "event", group_col = "marker",
+                                             palette = c(High = "#d73027", Low = "#2b83ba")))
+  expect_setequal(colours_of(km_split$plot), c("#d73027", "#2b83ba"))
+  expect_setequal(colours_of(suppressMessages(plot_km_model(d, time_col = "time", status_col = "event",
+                                                            group_col = "grp", palette = c("red", "blue")))$plot),
+                  c("red", "blue"))
+  expect_error(plot_km_model(d, time_col = "time", status_col = "event", group_col = "grp",
+                             palette = c(A = "red")), "no colour for the group\\(s\\): B")
+  expect_error(plot_km_model(d, time_col = "time", status_col = "event", group_col = "grp",
+                             palette = "red"), "1 colour\\(s\\) for 2 groups")
+  expect_error(plot_km_model(d, time_col = "time", status_col = "event", palette = pal), "group_col")
+
+  skip_if_not_installed("tidycmprsk")
+  skip_if_not_installed("ggsurvfit")
+  skip_if_not_installed("ggsci")
+  ci <- suppressMessages(plot_cuminc_model(d, time_col = "time", status_col = "status", group_col = "grp",
+                                           event_of_interest = "relapse", palette = pal, risk_table = FALSE))
+  line_colours <- unique(unlist(lapply(seq_along(ci$layers), function(i) ggplot2::layer_data(ci, i)$colour)))
+  expect_true(all(pal[c("A", "B")] %in% line_colours))
+  expect_error(plot_cuminc_model(d, time_col = "time", status_col = "status", group_col = "grp",
+                                 event_of_interest = "relapse", palette = c(A = "red")), "no colour")
+})

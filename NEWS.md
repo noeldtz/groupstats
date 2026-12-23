@@ -1,3 +1,12 @@
+# groupstats 0.13.0
+
+* `plot_km_model()` and `plot_cuminc_model()` have a new argument `palette` for the colours of
+  the groups: a vector named by group (every group needs a colour; a numeric `group_col` gives
+  "High"/"Low" with the median split and "high"/"low" with the optimum split, combined small
+  groups give "Other") or unnamed colours in the order of the groups. It stops when a group has
+  no colour, and when `palette` is given without `group_col`. The default (NULL) keeps the
+  "jco" palette, so nothing changes without it.
+
 # groupstats 0.12.0
 
 * The plot object that `save_plot()` saves as `.rds` (with `rds = TRUE` or the option

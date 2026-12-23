@@ -20,7 +20,8 @@ plot_km_model(
   conf_interval = TRUE,
   risk_table = TRUE,
   ylab = NULL,
-  title = NULL
+  title = NULL,
+  palette = NULL
 )
 }
 \arguments{
@@ -56,6 +57,11 @@ plot_km_model(
 \item{ylab}{y-axis label}
 
 \item{title}{plot title (default "Survival Stratified by <group_col>")}
+
+\item{palette}{colours of the groups (only with `group_col`): named by group (every group
+needs a colour; a numeric `group_col` gives the groups "High" and "Low" with the median
+split, "high" and "low" with the optimum split; small groups combined give "Other") or
+unnamed, in the order of the groups. NULL = the "jco" palette.}
 }
 \value{
 ggsurvplot object

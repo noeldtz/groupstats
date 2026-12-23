@@ -28,6 +28,23 @@ save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_
   }
 }
 
+#' Colours of the curves, one per group, from a named or unnamed `palette`
+#'
+#' A named palette needs a colour for every group; an unnamed one is used in the order of
+#' the groups and needs at least as many colours as groups. Stops otherwise.
+#' @noRd
+curve_colours <- function(palette, groups) {
+  if (is.null(names(palette))) {
+    if (length(palette) < length(groups)) {
+      stop("`palette` has ", length(palette), " colour(s) for ", length(groups), " groups.")
+    }
+    return(stats::setNames(palette[seq_along(groups)], groups))
+  }
+  missing <- setdiff(groups, names(palette))
+  if (length(missing) > 0) stop("`palette` has no colour for the group(s): ", paste(missing, collapse = ", "))
+  palette[groups]
+}
+
 #' Kaplan-Meier plot, optionally stratified, with log-rank p-value
 #'
 #' A numeric `group_col` is split into High/Low at the median or at the optimal
@@ -52,6 +69,10 @@ save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_
 #' @param risk_table TRUE = add a number-at-risk table
 #' @param ylab y-axis label
 #' @param title plot title (default "Survival Stratified by <group_col>")
+#' @param palette colours of the groups (only with `group_col`): named by group (every group
+#'   needs a colour; a numeric `group_col` gives the groups "High" and "Low" with the median
+#'   split, "high" and "low" with the optimum split; small groups combined give "Other") or
+#'   unnamed, in the order of the groups. NULL = the "jco" palette.
 #' @return ggsurvplot object
 #' @export
 plot_km_model <- function(data,
@@ -69,11 +90,13 @@ plot_km_model <- function(data,
                           conf_interval = TRUE,
                           risk_table = TRUE,
                           ylab = NULL,
-                          title = NULL) {
+                          title = NULL,
+                          palette = NULL) {
   
   small_group_action <- match.arg(small_group_action)
   method <- match.arg(method)
   check_suggested("survminer", "plot_km_model()")
+  if (!is.null(palette) && is.null(group_col)) stop("`palette` colours the groups; give `group_col`.")
   
   df <- as.data.frame(data)
   n_obs <- nrow(df)
@@ -203,6 +226,12 @@ plot_km_model <- function(data,
     plot_title <- title
   }
   
+  # colours of the curves, in the order of the strata
+  curve_palette <- if (is.null(palette)) "jco" else {
+    groups <- if (is.factor(df$group)) levels(df$group) else sort(unique(as.character(df$group)))
+    unname(curve_colours(palette, groups))
+  }
+
   # height (mm) of the curve and of the risk table (one row per group)
   curve_mm <- 133
   table_mm <- 45 + 7 * max(0, length(fit$strata) - 3)
@@ -224,7 +253,7 @@ plot_km_model <- function(data,
       legend.title = legend_title,
       xlab = paste0("Time (", time_unit, ")"),
       ylab = ylab,
-      palette = "jco",
+      palette = curve_palette,
       font.submain = c(10, "italic", "black"),
       xlim = c(0, x_max),
       ylim = c(y_min, 1),
@@ -291,6 +320,10 @@ plot_km_model <- function(data,
 #' @param risk_table TRUE = add a number-at-risk table
 #' @param ylab y-axis label
 #' @param title plot title (default "Cumulative Incidence [Stratified by <group_col>]")
+#' @param palette colours of the groups (only with `group_col`): named by group (every group
+#'   needs a colour; a numeric `group_col` gives the groups "High" and "Low" with the median
+#'   split, "high" and "low" with the optimum split; small groups combined give "Other") or
+#'   unnamed, in the order of the groups. NULL = the "jco" palette.
 #' @return ggplot object
 #' @export
 plot_cuminc_model <- function(data,
@@ -311,11 +344,13 @@ plot_cuminc_model <- function(data,
                               conf_interval = TRUE,
                               risk_table = TRUE,
                               ylab = "Cumulative Incidence",
-                              title = NULL) {
+                              title = NULL,
+                              palette = NULL) {
   
   small_group_action <- match.arg(small_group_action)
   method <- match.arg(method)
   check_suggested(c("tidycmprsk", "ggsurvfit", "ggsci", "survminer"), "plot_cuminc_model()")
+  if (!is.null(palette) && is.null(group_col)) stop("`palette` colours the groups; give `group_col`.")
   
   df <- as.data.frame(data)
   n_obs <- nrow(df)
@@ -454,6 +489,13 @@ plot_cuminc_model <- function(data,
     plot_title <- title
   }
   
+  # colours of the curves
+  curve_scales <- if (is.null(palette)) list(ggsci::scale_color_jco(), ggsci::scale_fill_jco()) else {
+    groups <- if (is.factor(df$group)) levels(df$group) else sort(unique(as.character(df$group)))
+    cols <- curve_colours(palette, groups)
+    list(scale_colour_manual(values = cols), scale_fill_manual(values = cols))
+  }
+
   # 4. Build base ggcuminc plot
   p <- ggsurvfit::ggcuminc(fit, outcome = event_of_interest) +
     labs(
@@ -471,8 +513,7 @@ plot_cuminc_model <- function(data,
     scale_y_continuous(
       limits = c(0, y_max)
     ) +
-    ggsci::scale_color_jco() +
-    ggsci::scale_fill_jco() +
+    curve_scales +
     survminer::theme_survminer() +
     theme(
       plot.subtitle = element_text(size = 10, face = "italic", color = "black")

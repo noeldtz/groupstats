@@ -145,7 +145,9 @@ plot_cuminc_model(patients, time_col = "time", status_col = "status", group_col 
 
 `plot_km_model()` (needs survminer) and `plot_cuminc_model()` (needs tidycmprsk, ggsurvfit,
 ggsci and survminer) draw Kaplan-Meier and cumulative incidence curves with the log-rank or
-Gray's test p-value and a risk table.
+Gray's test p-value and a risk table. `palette` sets the colours of the groups: named by group
+(every group needs a colour, so one project palette can colour all curves) or unnamed in group
+order; without it the curves use the "jco" palette.
 
 ## Changing the functions
 
