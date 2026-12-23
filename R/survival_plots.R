@@ -9,7 +9,7 @@
 #' @param file file path
 #' @param width,height size in mm
 #' @param rds TRUE = also save the plot object next to the file as .rds (as in save_plot();
-#'   default: the option groupstats.save_rds)
+#'   default: the option groupstats.save_rds), with the size in the attribute groupstats_size
 #' @noRd
 save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_rds", FALSE)) {
   if (!(isTRUE(rds) || isFALSE(rds))) stop("`rds` must be TRUE or FALSE.")
@@ -22,7 +22,10 @@ save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_
   }
   on.exit(dev.off())
   print(p)
-  if (rds) saveRDS(p, paste0(tools::file_path_sans_ext(file), ".rds"))
+  if (rds) {
+    attr(p, "groupstats_size") <- c(width = width, height = height)
+    saveRDS(p, paste0(tools::file_path_sans_ext(file), ".rds"))
+  }
 }
 
 #' Kaplan-Meier plot, optionally stratified, with log-rank p-value

@@ -39,7 +39,10 @@ category, or 100 x 80 mm for continuous axes. Panels are enlarged if a strip lab
 e.g. patchwork). Default: the option \code{groupstats.save_rds} (FALSE when not set), so
 \code{options(groupstats.save_rds = TRUE)} turns it on for every plot of this package.
 The .rds holds the data behind the plot, so store it like the data, not like the image.
-ggplot objects may not load in another ggplot2 version.}
+ggplot objects may not load in another ggplot2 version. The size the image was saved at
+is kept in the attribute \code{groupstats_size} of the saved object
+(\code{c(width = , height = )} in mm), so a figure builder can give each panel the room
+it needs: \code{attr(readRDS("figure.rds"), "groupstats_size")}.}
 }
 \value{
 the file path (invisibly).

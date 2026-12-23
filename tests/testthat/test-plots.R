@@ -81,6 +81,11 @@ test_that("save_plot() also saves the plot object as .rds when asked, or by the 
   save_plot(file.path(dir, "yes.png"), p, rds = TRUE)
   expect_true(file.exists(file.path(dir, "yes.png")))
   expect_equal(ggplot2::layer_data(readRDS(file.path(dir, "yes.rds"))), ggplot2::layer_data(p))
+  save_plot(file.path(dir, "sized.png"), p, width = 90, height = 70, rds = TRUE)
+  expect_equal(attr(readRDS(file.path(dir, "sized.rds")), "groupstats_size"), c(width = 90, height = 70))
+  auto <- attr(readRDS(file.path(dir, "yes.rds")), "groupstats_size")
+  expect_equal(unname(auto), pmax(unname(plot_size(p)), 80))
+  expect_null(attr(p, "groupstats_size"))
   old <- options(groupstats.save_rds = TRUE)
   on.exit(options(old), add = TRUE)
   plot_forest(data.frame(v = "a", or = 2, lo = 1, hi = 4), "v", "or", "lo", "hi",

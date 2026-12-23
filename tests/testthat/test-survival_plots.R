@@ -21,6 +21,7 @@ test_that("plot_km_model draws and saves a Kaplan-Meier plot", {
   on.exit(options(old))
   suppressMessages(plot_km_model(d, time_col = "time", status_col = "event", group_col = "grp", save_path = f))
   expect_s3_class(readRDS(sub("png$", "rds", f)), "ggsurvplot")
+  expect_named(attr(readRDS(sub("png$", "rds", f)), "groupstats_size"), c("width", "height"))
   expect_message(plot_km_model(d, time_col = "time", status_col = "event", group_col = "marker"), "median")
 })
 

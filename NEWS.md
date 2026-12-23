@@ -1,3 +1,11 @@
+# groupstats 0.12.0
+
+* The plot object that `save_plot()` saves as `.rds` (with `rds = TRUE` or the option
+  `groupstats.save_rds`) now keeps the size the image was saved at, in mm, in its attribute
+  `groupstats_size` (`c(width = , height = )`). The same holds for the Kaplan-Meier and
+  cumulative incidence curves. A figure builder can use it to give each panel the room it
+  needs. The plot itself is unchanged; `.rds` files saved by 0.11.0 have no size.
+
 # groupstats 0.11.0
 
 * `save_plot()` has a new argument `rds`: TRUE also saves the ggplot object next to the image,

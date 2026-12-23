@@ -111,7 +111,10 @@ text_sizes <- function(grob) {
 #'   e.g. patchwork). Default: the option \code{groupstats.save_rds} (FALSE when not set), so
 #'   \code{options(groupstats.save_rds = TRUE)} turns it on for every plot of this package.
 #'   The .rds holds the data behind the plot, so store it like the data, not like the image.
-#'   ggplot objects may not load in another ggplot2 version.
+#'   ggplot objects may not load in another ggplot2 version. The size the image was saved at
+#'   is kept in the attribute \code{groupstats_size} of the saved object
+#'   (\code{c(width = , height = )} in mm), so a figure builder can give each panel the room
+#'   it needs: \code{attr(readRDS("figure.rds"), "groupstats_size")}.
 #' @return the file path (invisibly).
 #' @examples
 #' p <- ggplot2::ggplot(mtcars, ggplot2::aes(factor(carb), mpg)) + ggplot2::geom_boxplot()
@@ -128,7 +131,10 @@ save_plot <- function(file, plot = ggplot2::last_plot(), width = NULL, height = 
   }
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
   ggsave(file, plot = plot, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE, bg = "white")
-  if (rds) saveRDS(plot, paste0(tools::file_path_sans_ext(file), ".rds"))
+  if (rds) {
+    attr(plot, "groupstats_size") <- c(width = width, height = height)
+    saveRDS(plot, paste0(tools::file_path_sans_ext(file), ".rds"))
+  }
   invisible(file)
 }
 
