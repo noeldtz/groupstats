@@ -35,7 +35,8 @@ using the same version of the tests. `packageVersion("groupstats")` and
 
 `?groupstats` describes the arguments shared by the `calc_*` functions
 (`x_col`, `y_col`, `grouping_cols`, `baseline`, `p.adj.method`, `p.adj.scope`);
-each function has its own help page.
+each function has its own help page. The `uni_*` functions correct their p-values over all rows,
+or with `p.adj.by` (e.g. `"target_day"`, one of the `var_col` columns) within each timepoint.
 
 ```r
 library(groupstats)
@@ -72,7 +73,8 @@ panels and the size of the labels and legend; the plots above use it too.
 With `rds = TRUE`, or `options(groupstats.save_rds = TRUE)` for every plot of the package
 (including the Kaplan-Meier and cumulative incidence curves, not the heatmaps), it also saves the
 plot object next to the image (`figure.png` and `figure.rds`), to combine plots into one figure
-later with `readRDS()` and e.g. patchwork. The `.rds` contains the data behind the plot, so store
+later with `combine_saved_plots()` (needs patchwork): panel letters, and each column and row as
+wide and tall as its largest panel was saved. The `.rds` contains the data behind the plot, so store
 it like that data; it may not load in another ggplot2 version. The saved object keeps the size of
 the image in mm in its attribute `groupstats_size` (`c(width = , height = )`), so a figure builder
 can give each panel the room it was saved with.

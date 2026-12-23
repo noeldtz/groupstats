@@ -18,6 +18,7 @@ uni_cph_num(
   competing_method = c("none", "cause_specific", "finegray"),
   event_of_interest = 1,
   cv_percentile_cutoff = NA,
+  p.adj.by = NULL,
   filename = NA,
   unit = 1,
   add_other_competing_model = TRUE
@@ -54,6 +55,9 @@ events censored) or "finegray" (subdistribution hazard)}
 (see resolve_event_of_interest())}
 
 \item{cv_percentile_cutoff}{currently unused}
+
+\item{p.adj.by}{column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+value (e.g. each timepoint) is corrected on its own. NULL = over all rows.}
 
 \item{filename}{optional .xlsx path to save the results}
 

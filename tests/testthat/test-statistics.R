@@ -178,3 +178,49 @@ test_that("calc_fisher simulates with a fixed seed when the exact test does not 
   expect_equal(r1$test, "Fisher's exact (Monte Carlo p)")
   expect_equal(r1$p, r2$p)
 })
+
+test_that("adjust_p_values corrects within groups, on any p column, and keeps the class", {
+  res <- data.frame(day = rep(c(0, 7), each = 3), pv = c(0.01, 0.02, 0.5, 0.03, NA, 0.9))
+  out <- adjust_p_values(res, "fdr", "group", "day", p_col = "pv", adj_col = "fdr")
+  expect_s3_class(out, "data.frame")
+  expect_equal(out$fdr[1:3], p.adjust(res$pv[1:3], "fdr"))
+  expect_equal(out$fdr[4:6], p.adjust(res$pv[4:6], "fdr"))
+  dt <- adjust_p_values(data.table::as.data.table(res), "fdr", p_col = "pv", adj_col = "fdr")
+  expect_s3_class(dt, "data.table")
+  expect_equal(dt$fdr, p.adjust(res$pv, "fdr"))
+  expect_error(adjust_p_values(res, "fdr", p_col = "nope"), "not found")
+})
+
+test_that("uni_wilcox corrects within each value of p.adj.by, also the odds-ratio p-values", {
+  d <- make_data()
+  res <- suppressMessages(suppressWarnings(uni_wilcox(d, var_col = c("population", "timepoint"), val_col = "value",
+                                                      group_col = "group", p.adj.by = "timepoint")))
+  for (tp in unique(res$timepoint)) {
+    r <- res[res$timepoint == tp, ]
+    expect_equal(r$p_adjusted_fdr, p.adjust(r[["p-value"]], "fdr"))
+    expect_equal(r[["p_adjusted_fdr (odds ratio)"]], p.adjust(r[["p-value (odds ratio)"]], "fdr"))
+  }
+  expect_error(uni_wilcox(d, var_col = "population", val_col = "value", group_col = "group",
+                          p.adj.by = "timepoint"), "var_col")
+})
+
+test_that("calc_correlation keeps untested groups and returns the unrounded coefficient", {
+  set.seed(2)
+  d <- data.frame(pop = rep(c("A", "B"), c(10, 3)), x = rnorm(13), y = rnorm(13))
+  res <- calc_correlation(d, x_col = "x", y_col = "y", grouping_cols = "pop", min_obs = 4)
+  expect_equal(res$n, c(10, 3))
+  a <- d[d$pop == "A", ]
+  expect_equal(res$cor[1], cor(a$x, a$y, method = "spearman"))
+  expect_true(is.na(res$cor[2]) && is.na(res$p[2]))
+  expect_equal(res$p.adj[1], res$p[1])   # one tested group: nothing to correct
+  pear <- calc_correlation(a, x_col = "x", y_col = "y", method = "pearson")
+  expect_equal(pear$cor, cor(a$x, a$y))
+  expect_true(pear$conf.low < pear$cor && pear$cor < pear$conf.high)
+  expect_error(calc_correlation(d, x_col = "x", y_col = "y", min_obs = 2), "at least 3")
+})
+
+test_that("uni_binary_cat stops instead of skipping a variable when its test fails", {
+  d <- data.frame(id = 1:20, variable = "v", value = rep(c("a", "b"), 10), group = rep(c("g1", "g2"), each = 10))
+  res <- suppressMessages(uni_binary_cat(d, var_col = "variable", val_col = "value", group_col = "group"))
+  expect_equal(res$test, "Fisher's exact")
+})

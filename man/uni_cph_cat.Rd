@@ -17,6 +17,7 @@ uni_cph_cat(
   min_events = 5,
   competing_method = c("none", "cause_specific", "finegray"),
   event_of_interest = 1,
+  p.adj.by = NULL,
   filename = NA,
   add_other_competing_model = TRUE
 )
@@ -47,6 +48,9 @@ smaller categories are handled according to `small_group_action`}
 \item{competing_method}{"none", "cause_specific" or "finegray"}
 
 \item{event_of_interest}{event level name or position for the competing methods}
+
+\item{p.adj.by}{column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+value (e.g. each timepoint) is corrected on its own. NULL = over all rows.}
 
 \item{filename}{optional .xlsx path to save the results}
 

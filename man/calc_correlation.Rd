@@ -10,6 +10,7 @@ calc_correlation(
   y_col,
   grouping_cols = NULL,
   method = "spearman",
+  min_obs = 3,
   p.adj.method = "fdr",
   p.adj.scope = "all"
 )
@@ -26,6 +27,8 @@ NULL (default) = one test over all rows.}
 
 \item{method}{"spearman" (default, rank-based) or "pearson".}
 
+\item{min_obs}{minimum number of complete pairs to test (at least 3).}
+
 \item{p.adj.method}{any method of p.adjust(): "fdr" (default), "holm", "bonferroni",
 "none", ...}
 
@@ -34,11 +37,19 @@ groups x all comparisons). "group": correct within each grouping_cols
 combination only. See \code{\link{adjust_p_values}}.}
 }
 \value{
-one row per group: var1, var2, cor, statistic, p, p.adj, p.adj.signif.
+one row per group: var1, var2, n, cor (not rounded), statistic, p, method, for Pearson
+        also conf.low and conf.high (95\% CI), then p.adj and p.adj.signif.
 }
 \description{
 Correlation test between x_col and y_col (both numeric here), separately per grouping_cols
-combination. Shared arguments are described in \link{groupstats}.
+combination, on the rows where both values are present. A group with fewer than \code{min_obs}
+complete pairs is not tested but kept in the result with its n (cor and p NA), so the table
+lists every group; its p-value is left out of the correction. Shared arguments are described
+in \link{groupstats}.
+}
+\examples{
+d <- data.frame(pop = rep(c("A", "B"), each = 8), x = 1:16, y = c(1:8, 8:1) + rnorm(16, sd = 0.1))
+calc_correlation(d, x_col = "x", y_col = "y", grouping_cols = "pop")
 }
 \seealso{
 \code{\link{plot_correlation}} to plot the data with these results.

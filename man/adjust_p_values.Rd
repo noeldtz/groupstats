@@ -2,17 +2,19 @@
 % Please edit documentation in R/statistics.R
 \name{adjust_p_values}
 \alias{adjust_p_values}
-\title{Multiple-testing correction shared by all calc_* functions}
+\title{Multiple-testing correction shared by all test functions}
 \usage{
 adjust_p_values(
   stat_data,
   p.adj.method,
   p.adj.scope = c("all", "group"),
-  grouping_cols = NULL
+  grouping_cols = NULL,
+  p_col = "p",
+  adj_col = "p.adj"
 )
 }
 \arguments{
-\item{stat_data}{test results with a column `p`.}
+\item{stat_data}{test results with a column \code{p_col}.}
 
 \item{p.adj.method}{method passed to p.adjust().}
 
@@ -21,11 +23,19 @@ comparisons (controls the error rate for the analysis as a whole).
 "group": correct separately within each combination of grouping_cols.}
 
 \item{grouping_cols}{columns defining the groups for p.adj.scope = "group".}
+
+\item{p_col, adj_col}{columns with the raw and the corrected p-values.}
 }
 \value{
-stat_data, ungrouped, with column p.adj.
+stat_data, ungrouped, with column adj_col.
 }
 \description{
-Expects raw p-values in column `p` and writes the corrected values to `p.adj`, so that every
-test in this package follows the same convention.
+Corrects the raw p-values in column \code{p_col} (default \code{p}, as in the calc_* functions)
+and writes them to \code{adj_col} (default \code{p.adj}), over every row or within groups of
+rows. Missing p-values are left out of the correction. The class of stat_data (data.frame,
+tibble, data.table) is kept.
+}
+\examples{
+res <- data.frame(day = rep(c(0, 7), each = 3), p = c(0.01, 0.02, 0.5, 0.03, 0.2, 0.9))
+adjust_p_values(res, "fdr", "group", "day")
 }

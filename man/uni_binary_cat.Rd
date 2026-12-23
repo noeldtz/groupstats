@@ -14,6 +14,7 @@ uni_binary_cat(
   min_within_group_obs = NULL,
   small_group_action = c("combine", "remove"),
   min_obs = 3,
+  p.adj.by = NULL,
   filename = NA
 )
 }
@@ -45,6 +46,9 @@ smaller categories are handled according to `small_group_action`}
 
 \item{min_obs}{minimum number of observations in each group}
 
+\item{p.adj.by}{column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+value (e.g. each timepoint) is corrected on its own. NULL = over all rows.}
+
 \item{filename}{optional .xlsx path to save the results}
 }
 \value{
@@ -59,7 +63,8 @@ data.frame, one row per variable ("one_vs_rest": per variable and category, with
 \description{
 Categorical counterpart of uni_wilcox(), with the same group arguments. Per
 variable: Fisher's exact test of category x group (Monte Carlo p-value with 1e5
-replicates if the table is too large for the exact test), the number in group 2
+replicates and a fixed seed only if the table is too large for the exact test; any other
+error of the test stops the function), the number in group 2
 per category, and for 2 categories the odds ratio of being in group 2 for
 `category` vs. `baseline_group` (conditional MLE with 95\% CI). Every value is
 treated as a category (also numbers, e.g. 0/1 coding). Small categories can be merged or

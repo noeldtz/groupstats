@@ -1,6 +1,6 @@
 Package: groupstats
 Title: Group Comparisons for Sample-Level Data
-Version: 0.15.0
+Version: 0.16.0
 Authors@R:
     person("Noel", "Dautzenberg", role = c("aut", "cre"),
            email = "n.m.m.dautzenberg-2@prinsesmaximacentrum.nl")
@@ -49,6 +49,7 @@ Suggests:
     coxphf,
     ggsci,
     ggsurvfit,
+    patchwork,
     RColorBrewer,
     survminer,
     testthat (>= 3.0.0),

@@ -16,6 +16,7 @@ uni_wilcox(
   scale_vals = TRUE,
   min_obs = 3,
   p.adj.method = "fdr",
+  p.adj.by = NULL,
   filename = NA
 )
 }
@@ -48,6 +49,9 @@ warning, two values for the same subject and group stop the function)}
 \item{min_obs}{minimum number of observations per group (checked as total >= 2 x min_obs)}
 
 \item{p.adj.method}{method passed to p.adjust() over all variables (default "fdr")}
+
+\item{p.adj.by}{column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+value (e.g. each timepoint) is corrected on its own. NULL = over all rows.}
 
 \item{filename}{optional .xlsx path to save the results}
 }

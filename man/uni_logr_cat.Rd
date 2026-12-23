@@ -13,6 +13,8 @@ uni_logr_cat(
   baseline_group = NULL,
   min_within_group_obs = NULL,
   small_group_action = c("combine", "remove"),
+  min_events = NULL,
+  p.adj.by = NULL,
   filename = NA
 )
 }
@@ -35,6 +37,13 @@ smaller categories are handled according to `small_group_action`}
 
 \item{small_group_action}{"combine" = merge small categories into "Other"
 (dropped if still too small), "remove" = drop them}
+
+\item{min_events}{optional minimum number of events (status 1) among the patients of a
+variable (rows with a known category, time and status); variables with fewer are not
+tested (with a message). NULL = no minimum.}
+
+\item{p.adj.by}{column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+value (e.g. each timepoint) is corrected on its own. NULL = over all rows.}
 
 \item{filename}{optional .xlsx path to save the results}
 }

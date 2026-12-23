@@ -35,31 +35,41 @@ restore_test_names <- function(stat_data, x_name, y_name) {
   stat_data
 }
 
-#' Multiple-testing correction shared by all calc_* functions
+#' Multiple-testing correction shared by all test functions
 #'
-#' Expects raw p-values in column `p` and writes the corrected values to `p.adj`, so that every
-#' test in this package follows the same convention.
+#' Corrects the raw p-values in column \code{p_col} (default \code{p}, as in the calc_* functions)
+#' and writes them to \code{adj_col} (default \code{p.adj}), over every row or within groups of
+#' rows. Missing p-values are left out of the correction. The class of stat_data (data.frame,
+#' tibble, data.table) is kept.
 #'
-#' @param stat_data     test results with a column `p`.
+#' @param stat_data     test results with a column \code{p_col}.
 #' @param p.adj.method  method passed to p.adjust().
 #' @param p.adj.scope   "all": correct over every row of stat_data, i.e. all populations x all
 #'                      comparisons (controls the error rate for the analysis as a whole).
 #'                      "group": correct separately within each combination of grouping_cols.
 #' @param grouping_cols columns defining the groups for p.adj.scope = "group".
-#' @return stat_data, ungrouped, with column p.adj.
+#' @param p_col,adj_col columns with the raw and the corrected p-values.
+#' @return stat_data, ungrouped, with column adj_col.
+#' @examples
+#' res <- data.frame(day = rep(c(0, 7), each = 3), p = c(0.01, 0.02, 0.5, 0.03, 0.2, 0.9))
+#' adjust_p_values(res, "fdr", "group", "day")
 #' @export
-adjust_p_values <- function(stat_data, p.adj.method, p.adj.scope = c("all", "group"), grouping_cols = NULL) {
+adjust_p_values <- function(stat_data, p.adj.method, p.adj.scope = c("all", "group"), grouping_cols = NULL,
+                            p_col = "p", adj_col = "p.adj") {
   p.adj.scope <- match.arg(p.adj.scope)
-  if (p.adj.scope == "group" && length(grouping_cols) > 0) {
-    stat_data %>%
-      group_by(across(all_of(grouping_cols))) %>%
-      mutate(p.adj = p.adjust(p, method = p.adj.method)) %>%
-      ungroup()
-  } else {
-    stat_data %>%
-      ungroup() %>%
-      mutate(p.adj = p.adjust(p, method = p.adj.method))
+  stat_data <- dplyr::ungroup(stat_data)
+  by <- if (p.adj.scope == "group") grouping_cols else NULL
+  missing_cols <- setdiff(c(p_col, by), names(stat_data))
+  if (length(missing_cols) > 0) {
+    stop("adjust_p_values: column(s) not found in the results: ", paste(missing_cols, collapse = ", "), call. = FALSE)
   }
+  key <- if (length(by) > 0) {
+    do.call(paste, c(lapply(by, function(g) as.character(stat_data[[g]])), sep = "\r"))
+  } else {
+    rep("all", nrow(stat_data))
+  }
+  adjusted <- stats::ave(as.numeric(stat_data[[p_col]]), key, FUN = function(p) stats::p.adjust(p, method = p.adj.method))
+  dplyr::mutate(stat_data, !!adj_col := adjusted)
 }
 
 #' Shapiro-Wilk p-value that never errors
@@ -293,6 +303,8 @@ calc_ttest <- function(data,
 #' @param scale_vals   TRUE = odds ratio per SD of the value, FALSE = per unit
 #' @param min_obs      minimum number of observations per group (checked as total >= 2 x min_obs)
 #' @param p.adj.method method passed to p.adjust() over all variables (default "fdr")
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename     optional .xlsx path to save the results
 #' @return data.frame, one row per variable: group1, group2 (the two groups compared, as in
 #'         the calc_* functions), log2_fc (log2 of median group 2 / median group 1;
@@ -315,7 +327,9 @@ uni_wilcox <- function(data,
                        scale_vals = TRUE,
                        min_obs = 3,
                        p.adj.method = "fdr",
+                       p.adj.by = NULL,
                        filename = NA) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
 
   df <- as.data.frame(data)
 
@@ -469,7 +483,13 @@ uni_wilcox <- function(data,
 
   adj_col <- if (p.adj.method == "fdr") "p_adjusted_fdr" else paste0("p_adjusted_", p.adj.method)
   sym_col <- if (p.adj.method == "fdr") "p_fdr_symbol" else paste0("p_", p.adj.method, "_symbol")
-  results_df[[adj_col]] <- p.adjust(results_df[["p-value"]], method = p.adj.method)
+  scope <- if (is.null(p.adj.by)) "all" else "group"
+  results_df <- adjust_p_values(results_df, p.adj.method, scope, p.adj.by, p_col = "p-value", adj_col = adj_col)
+  if ("p-value (odds ratio)" %in% names(results_df)) {
+    results_df <- adjust_p_values(results_df, p.adj.method, scope, p.adj.by, p_col = "p-value (odds ratio)",
+                                  adj_col = paste(adj_col, "(odds ratio)")) %>%
+      add_significance(p.col = paste(adj_col, "(odds ratio)"), output.col = paste(sym_col, "(odds ratio)"))
+  }
   results_df <- results_df %>%
     add_significance(p.col = "p-value", output.col = "p_symbol") %>%
     add_significance(p.col = adj_col, output.col = sym_col) %>%
@@ -488,7 +508,8 @@ uni_wilcox <- function(data,
 #'
 #' Categorical counterpart of uni_wilcox(), with the same group arguments. Per
 #' variable: Fisher's exact test of category x group (Monte Carlo p-value with 1e5
-#' replicates if the table is too large for the exact test), the number in group 2
+#' replicates and a fixed seed only if the table is too large for the exact test; any other
+#' error of the test stops the function), the number in group 2
 #' per category, and for 2 categories the odds ratio of being in group 2 for
 #' `category` vs. `baseline_group` (conditional MLE with 95\% CI). Every value is
 #' treated as a category (also numbers, e.g. 0/1 coding). Small categories can be merged or
@@ -526,6 +547,8 @@ uni_wilcox <- function(data,
 #' @param small_group_action "combine" = merge small categories into "Other"
 #'   (dropped if still too small), "remove" = drop them
 #' @param min_obs minimum number of observations in each group
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename optional .xlsx path to save the results
 #' @return data.frame, one row per variable ("one_vs_rest": per variable and category, with
 #'   baseline_group "All Other Groups"): variable (or the `var_col` columns), group1, group2,
@@ -544,7 +567,9 @@ uni_binary_cat <- function(data,
                            min_within_group_obs = NULL,
                            small_group_action = c("combine", "remove"),
                            min_obs = 3,
+                           p.adj.by = NULL,
                            filename = NA) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
 
   small_group_action <- match.arg(small_group_action)
   one_vs_rest <- identical(baseline_group, "one_vs_rest")
@@ -638,13 +663,9 @@ uni_binary_cat <- function(data,
       if (one_vs_rest) values[values != target_cat] <- ref_level
       tab <- table(factor(values, levels = lv), factor(in_g2, levels = c(TRUE, FALSE)))
 
-      ft <- tryCatch(stats::fisher.test(tab, workspace = 2e7), error = function(e) NULL)
-      test_name <- "Fisher's exact"
-      if (is.null(ft)) {
-        ft <- tryCatch(stats::fisher.test(tab, simulate.p.value = TRUE, B = 1e5), error = function(e) NULL)
-        test_name <- "Fisher's exact (Monte Carlo p)"
-      }
-      if (is.null(ft)) next
+      fisher <- fisher_exact_or_simulated(tab, workspace = 2e7, B = 1e5, seed = 1)
+      ft <- fisher$test
+      test_name <- fisher$name
 
       two_cat <- length(lv) == 2
       or <- if (two_cat) unname(ft$estimate) else NA_real_
@@ -691,7 +712,8 @@ uni_binary_cat <- function(data,
   }
 
   results_df <- as.data.frame(results_df) %>%
-    adjust_pvalue(p.col = "p-value", method = "fdr", output.col = "p_adjusted_fdr") %>%
+    adjust_p_values("fdr", if (is.null(p.adj.by)) "all" else "group", p.adj.by,
+                    p_col = "p-value", adj_col = "p_adjusted_fdr") %>%
     add_significance(p.col = "p-value", output.col = "p_symbol") %>%
     add_significance(p.col = "p_adjusted_fdr", output.col = "p_fdr_symbol") %>%
     arrange(`p-value`)
@@ -1330,11 +1352,19 @@ calc_glmm <- function(data,
 #' Correlation between two numeric columns
 #'
 #' Correlation test between x_col and y_col (both numeric here), separately per grouping_cols
-#' combination. Shared arguments are described in \link{groupstats}.
+#' combination, on the rows where both values are present. A group with fewer than \code{min_obs}
+#' complete pairs is not tested but kept in the result with its n (cor and p NA), so the table
+#' lists every group; its p-value is left out of the correction. Shared arguments are described
+#' in \link{groupstats}.
 #'
-#' @param method "spearman" (default, rank-based) or "pearson".
+#' @param method  "spearman" (default, rank-based) or "pearson".
+#' @param min_obs minimum number of complete pairs to test (at least 3).
 #' @seealso \code{\link{plot_correlation}} to plot the data with these results.
-#' @return one row per group: var1, var2, cor, statistic, p, p.adj, p.adj.signif.
+#' @return one row per group: var1, var2, n, cor (not rounded), statistic, p, method, for Pearson
+#'         also conf.low and conf.high (95\% CI), then p.adj and p.adj.signif.
+#' @examples
+#' d <- data.frame(pop = rep(c("A", "B"), each = 8), x = 1:16, y = c(1:8, 8:1) + rnorm(16, sd = 0.1))
+#' calc_correlation(d, x_col = "x", y_col = "y", grouping_cols = "pop")
 #' @inheritParams shared_params
 #' @export
 calc_correlation <- function(data,
@@ -1342,22 +1372,36 @@ calc_correlation <- function(data,
                              y_col,
                              grouping_cols = NULL,
                              method = "spearman", # "pearson" or "spearman"
+                             min_obs = 3,
                              p.adj.method = "fdr",
                              p.adj.scope = "all") { # "all" or "group", see adjust_p_values()
+  method <- match.arg(method, c("spearman", "pearson"))
+  if (min_obs < 3) stop("calc_correlation: min_obs must be at least 3.", call. = FALSE)
+  missing_cols <- setdiff(c(x_col, y_col, grouping_cols), names(data))
+  if (length(missing_cols) > 0) stop("data has no column(s): ", paste(missing_cols, collapse = ", "), call. = FALSE)
+  data <- as.data.frame(data)
+  data <- data[!is.na(data[[x_col]]) & !is.na(data[[y_col]]), , drop = FALSE]
+  if (nrow(data) == 0) stop("No rows with a value for both ", x_col, " and ", y_col, ".", call. = FALSE)
 
-  # Clean data
-  clean_data <- data %>%
-    dplyr::filter(!is.na(.data[[y_col]]), 
-                  !is.na(.data[[x_col]])) %>%
-    group_by(across(all_of(grouping_cols)))
-  
-  # Compute correlations using rstatix correlation helper
-  stat_data <- clean_data %>%
-    cor_test(vars = c(x_col, y_col), method = method) %>%
+  groups <- if (length(grouping_cols) > 0) split(data, data[grouping_cols], drop = TRUE, sep = "\r") else list(data)
+  stat_data <- dplyr::bind_rows(lapply(groups, function(d) {
+    row <- data.frame(var1 = x_col, var2 = y_col, n = nrow(d), cor = NA_real_, statistic = NA_real_,
+                      p = NA_real_, method = if (method == "spearman") "Spearman" else "Pearson")
+    if (method == "pearson") row[c("conf.low", "conf.high")] <- NA_real_
+    if (nrow(d) >= min_obs) {
+      ct <- stats::cor.test(d[[x_col]], d[[y_col]], method = method)
+      row$cor <- unname(ct$estimate)
+      row$statistic <- unname(ct$statistic)
+      row$p <- ct$p.value
+      if (method == "pearson" && !is.null(ct$conf.int)) row[c("conf.low", "conf.high")] <- as.list(ct$conf.int)
+    }
+    if (length(grouping_cols) > 0) row <- cbind(d[1, grouping_cols, drop = FALSE], row, row.names = NULL)
+    row
+  }))
+
+  tibble::as_tibble(stat_data) %>%
     adjust_p_values(p.adj.method, p.adj.scope, grouping_cols) %>%
     add_significance("p.adj")
-
-  return(stat_data)
 }
 
 #' Correlation matrix as a table: every pair of variables, with p-values
@@ -1500,15 +1544,9 @@ calc_fisher <- function(data,
     if (nrow(tab) < 2 || ncol(tab) < 2) {
       stop("calc_fisher: ", x_col, " and ", y_col, " need at least 2 levels each", where, ".", call. = FALSE)
     }
-    test <- "Fisher's exact"
-    ft <- tryCatch(stats::fisher.test(tab, workspace = workspace), error = function(e) {
-      if (!grepl("FEXACT|LDKEY|LDSTP", conditionMessage(e))) stop(e)
-      NULL   # the exact test does not fit in workspace: simulated p-value below
-    })
-    if (is.null(ft)) {
-      test <- "Fisher's exact (Monte Carlo p)"
-      ft <- with_seed(seed, stats::fisher.test(tab, simulate.p.value = TRUE, B = B))
-    }
+    fisher <- fisher_exact_or_simulated(tab, workspace = workspace, B = B, seed = seed)
+    ft <- fisher$test
+    test <- fisher$name
     two_by_two <- all(dim(tab) == 2)
     row <- data.frame(n = sum(tab), n_x_levels = nrow(tab), n_y_levels = ncol(tab), test = test, p = ft$p.value,
                       odds_ratio = if (two_by_two) unname(ft$estimate) else NA_real_,
@@ -1521,6 +1559,22 @@ calc_fisher <- function(data,
   tibble::as_tibble(stat_data) %>%
     adjust_p_values(p.adj.method, p.adj.scope, grouping_cols) %>%
     add_significance("p.adj")
+}
+
+#' Fisher's exact test, simulated only when the exact test does not fit in workspace
+#'
+#' The exact test first; only a FEXACT / LDKEY / LDSTP error (the table is too large for
+#' workspace) gives a Monte Carlo p-value with B tables and a fixed seed. Any other error stops.
+#' @return list(test = the htest object, name = "Fisher's exact" or "Fisher's exact (Monte Carlo p)")
+#' @noRd
+fisher_exact_or_simulated <- function(tab, workspace, B, seed) {
+  ft <- tryCatch(stats::fisher.test(tab, workspace = workspace), error = function(e) {
+    if (!grepl("FEXACT|LDKEY|LDSTP", conditionMessage(e))) stop(e)
+    NULL
+  })
+  if (!is.null(ft)) return(list(test = ft, name = "Fisher's exact"))
+  list(test = with_seed(seed, stats::fisher.test(tab, simulate.p.value = TRUE, B = B)),
+       name = "Fisher's exact (Monte Carlo p)")
 }
 
 #' Evaluate an expression with a fixed random seed and restore the session's random state

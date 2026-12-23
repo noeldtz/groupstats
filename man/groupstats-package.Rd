@@ -63,6 +63,8 @@ the plot_* functions draw their results.
   \item{p.adj.scope}{"all" (default): correct over every comparison in the result (all
     populations x all comparisons). "group": correct within each grouping_cols combination
     only. See \code{\link{adjust_p_values}}.}
+  \item{p.adj.by}{(uni_* functions) NULL (default): one correction over all rows; or one or
+    more var_col columns (e.g. "target_day") to correct within each of their values.}
 }
 }
 

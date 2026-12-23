@@ -169,3 +169,16 @@ test_that("the plots take the theme of the option groupstats.theme", {
   options(groupstats.theme = "bw")
   expect_error(plot_theme(), "must be a ggplot2 theme")
 })
+
+test_that("combine_saved_plots sizes the columns and rows from the saved sizes", {
+  skip_if_not_installed("patchwork")
+  dir <- tempfile("combine"); dir.create(dir)
+  old <- options(groupstats.save_rds = TRUE); on.exit(options(old), add = TRUE)
+  p <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y)) + ggplot2::geom_point()
+  save_plot(file.path(dir, "a.png"), p, width = 100, height = 80)
+  save_plot(file.path(dir, "b.png"), p, width = 60, height = 120)
+  fig <- combine_saved_plots(file.path(dir, c("a.png", "b.png")), file = file.path(dir, "fig.png"), ncol = 2)
+  expect_s3_class(fig, "patchwork")
+  expect_equal(unname(attr(readRDS(file.path(dir, "fig.rds")), "groupstats_size")), c(160, 120))
+  expect_error(combine_saved_plots(file.path(dir, "missing.png")), "no saved plot object")
+})

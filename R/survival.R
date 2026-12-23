@@ -271,6 +271,8 @@ fit_cox_terms <- function(data, terms, covar_names = character(0), competing_met
 #' @param event_of_interest event level name or position for the competing methods
 #'   (see resolve_event_of_interest())
 #' @param cv_percentile_cutoff currently unused
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename optional .xlsx path to save the results
 #' @param add_other_competing_model with a competing method: also fit the other one and
 #'   add it as fg_* (Fine-Gray) or cs_* (cause-specific) columns (add_competing_model_columns())
@@ -296,9 +298,11 @@ uni_cph_num <- function(data,
                         competing_method = c("none", "cause_specific", "finegray"),
                         event_of_interest = 1,
                         cv_percentile_cutoff = NA,
+                        p.adj.by = NULL,
                         filename = NA,
                         unit = 1,
                         add_other_competing_model = TRUE) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
 
   competing_method <- match.arg(competing_method)
 
@@ -459,7 +463,8 @@ uni_cph_num <- function(data,
     }
 
     results_df <- results_df %>%
-      adjust_pvalue(p.col = "p-value", method = "fdr", output.col = "p_adjusted_fdr") %>%
+      adjust_p_values("fdr", if (is.null(p.adj.by)) "all" else "group", p.adj.by,
+                      p_col = "p-value", adj_col = "p_adjusted_fdr") %>%
       add_significance(p.col = "p-value", output.col = "p_symbol") %>%
       add_significance(p.col = "p_adjusted_fdr", output.col = "p_fdr_symbol") %>%
       arrange(-coef)
@@ -501,6 +506,11 @@ uni_cph_num <- function(data,
 #'   smaller categories are handled according to `small_group_action`
 #' @param small_group_action "combine" = merge small categories into "Other"
 #'   (dropped if still too small), "remove" = drop them
+#' @param min_events optional minimum number of events (status 1) among the patients of a
+#'   variable (rows with a known category, time and status); variables with fewer are not
+#'   tested (with a message). NULL = no minimum.
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename optional .xlsx path to save the results
 #' @return data.frame, one row per variable: baseline group, Chi-square, df,
 #'   p-value, FDR-adjusted p, significance symbols and n; sorted by p-value.
@@ -514,7 +524,10 @@ uni_logr_cat <- function(data,
                          baseline_group = NULL,
                          min_within_group_obs = NULL,
                          small_group_action = c("combine", "remove"),
+                         min_events = NULL,
+                         p.adj.by = NULL,
                          filename = NA) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
   
   small_group_action <- match.arg(small_group_action)
   
@@ -554,6 +567,7 @@ uni_logr_cat <- function(data,
   message("Running Categorical Log-rank tests for ", length(unique_vars), " variables...")
   
   results_list <- list()
+  n_few_events <- 0
   pb <- txtProgressBar(min = 0, max = length(unique_vars), style = 3)
   
   for (i in seq_along(unique_vars)) {
@@ -568,6 +582,12 @@ uni_logr_cat <- function(data,
       mutate(value = as.character(value))
     
     if (nrow(data_subset) == 0) {
+      setTxtProgressBar(pb, i)
+      next
+    }
+    # too few events of interest among the patients of this variable: not tested
+    if (!is.null(min_events) && sum(as.numeric(data_subset$status) == 1) < min_events) {
+      n_few_events <- n_few_events + 1
       setTxtProgressBar(pb, i)
       next
     }
@@ -662,6 +682,10 @@ uni_logr_cat <- function(data,
   }
   
   close(pb)
+  if (n_few_events > 0) {
+    message("uni_logr_cat: ", n_few_events, " of ", length(unique_vars), " variable(s) not tested: fewer than ",
+            min_events, " events.")
+  }
   
   # 6. Combine all results and compute FDR correction
   if (length(results_list) > 0) {
@@ -677,7 +701,8 @@ uni_logr_cat <- function(data,
     }
     
     results_df <- results_df %>%
-      adjust_pvalue(p.col = "p-value", method = "fdr", output.col = "p_adjusted_fdr") %>%
+      adjust_p_values("fdr", if (is.null(p.adj.by)) "all" else "group", p.adj.by,
+                      p_col = "p-value", adj_col = "p_adjusted_fdr") %>%
       add_significance(p.col = "p-value", output.col = "p_symbol") %>%
       add_significance(p.col = "p_adjusted_fdr", output.col = "p_fdr_symbol") %>%
       arrange(`p-value`)
@@ -717,6 +742,11 @@ uni_logr_cat <- function(data,
 #'   smaller categories are handled according to `small_group_action`
 #' @param small_group_action "combine" = merge small categories into "Other",
 #'   "remove" = drop them
+#' @param min_events optional minimum number of events of interest among the patients of a
+#'   variable (rows with a known category, time and status); variables with fewer are not
+#'   tested (with a message). NULL = no minimum; needs event_of_interest.
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename optional .xlsx path to save the results
 #' @return data.frame, one row per variable: baseline group, Chi-square, df,
 #'   p-value, FDR-adjusted p, significance symbols and n; sorted by p-value.
@@ -731,7 +761,10 @@ uni_gray_cat <- function(data,
                          baseline_group = NULL,
                          min_within_group_obs = NULL,
                          small_group_action = c("combine", "remove"),
+                         min_events = NULL,
+                         p.adj.by = NULL,
                          filename = NA) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
   
   small_group_action <- match.arg(small_group_action)
   
@@ -772,12 +805,16 @@ uni_gray_cat <- function(data,
   if (!is.null(event_of_interest)) {
     event_of_interest <- resolve_event_of_interest(df$status, event_of_interest)
   }
+  if (!is.null(min_events) && is.null(event_of_interest)) {
+    stop("uni_gray_cat: min_events needs event_of_interest.", call. = FALSE)
+  }
 
   unique_vars <- unique(df$variable)
   check_suggested("tidycmprsk", "uni_gray_cat()")
   message("Running Categorical Gray's tests (Competing Risks) for ", length(unique_vars), " variables...")
   
   results_list <- list()
+  n_few_events <- 0
   pb <- txtProgressBar(min = 0, max = length(unique_vars), style = 3)
   
   for (i in seq_along(unique_vars)) {
@@ -792,6 +829,12 @@ uni_gray_cat <- function(data,
       mutate(value = as.character(value))
     
     if (nrow(data_subset) == 0) {
+      setTxtProgressBar(pb, i)
+      next
+    }
+    # too few events of interest among the patients of this variable: not tested
+    if (!is.null(min_events) && sum(as.character(data_subset$status) == as.character(event_of_interest)) < min_events) {
+      n_few_events <- n_few_events + 1
       setTxtProgressBar(pb, i)
       next
     }
@@ -918,6 +961,10 @@ uni_gray_cat <- function(data,
   }
   
   close(pb)
+  if (n_few_events > 0) {
+    message("uni_gray_cat: ", n_few_events, " of ", length(unique_vars), " variable(s) not tested: fewer than ",
+            min_events, " events.")
+  }
   
   # 6. Combine all results and compute FDR correction
   if (length(results_list) > 0) {
@@ -933,7 +980,8 @@ uni_gray_cat <- function(data,
     }
     
     results_df <- results_df %>%
-      adjust_pvalue(p.col = "p-value", method = "fdr", output.col = "p_adjusted_fdr") %>%
+      adjust_p_values("fdr", if (is.null(p.adj.by)) "all" else "group", p.adj.by,
+                      p_col = "p-value", adj_col = "p_adjusted_fdr") %>%
       add_significance(p.col = "p-value", output.col = "p_symbol") %>%
       add_significance(p.col = "p_adjusted_fdr", output.col = "p_fdr_symbol") %>%
       arrange(`p-value`) %>%
@@ -981,6 +1029,8 @@ uni_gray_cat <- function(data,
 #' @param min_events minimum number of events of interest to fit a model
 #' @param competing_method "none", "cause_specific" or "finegray"
 #' @param event_of_interest event level name or position for the competing methods
+#' @param p.adj.by column(s) of var_col (e.g. "target_day") to correct the p-values within: each
+#'   value (e.g. each timepoint) is corrected on its own. NULL = over all rows.
 #' @param filename optional .xlsx path to save the results
 #' @param add_other_competing_model with a competing method: also fit the other one and
 #'   add it as fg_* (Fine-Gray) or cs_* (cause-specific) columns (add_competing_model_columns())
@@ -1002,8 +1052,10 @@ uni_cph_cat <- function(data,
                         min_events = 5,
                         competing_method = c("none", "cause_specific", "finegray"),
                         event_of_interest = 1,
+                        p.adj.by = NULL,
                         filename = NA,
                         add_other_competing_model = TRUE) {
+  if (!all(p.adj.by %in% var_col)) stop("p.adj.by must be one or more of the var_col columns.", call. = FALSE)
 
   competing_method <- match.arg(competing_method)
   small_group_action <- match.arg(small_group_action)
@@ -1205,7 +1257,8 @@ uni_cph_cat <- function(data,
     results_df$category <- as.character(results_df$category)
 
     results_df <- results_df %>%
-      adjust_pvalue(p.col = "p-value", method = "fdr", output.col = "p_adjusted_fdr") %>%
+      adjust_p_values("fdr", if (is.null(p.adj.by)) "all" else "group", p.adj.by,
+                      p_col = "p-value", adj_col = "p_adjusted_fdr") %>%
       add_significance(p.col = "p-value", output.col = "p_symbol") %>%
       add_significance(p.col = "p_adjusted_fdr", output.col = "p_fdr_symbol") %>%
       arrange(`p-value`) %>%

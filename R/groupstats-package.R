@@ -54,6 +54,8 @@
 #'   \item{p.adj.scope}{"all" (default): correct over every comparison in the result (all
 #'     populations x all comparisons). "group": correct within each grouping_cols combination
 #'     only. See \code{\link{adjust_p_values}}.}
+#'   \item{p.adj.by}{(uni_* functions) NULL (default): one correction over all rows; or one or
+#'     more var_col columns (e.g. "target_day") to correct within each of their values.}
 #' }
 #'
 #' @section Output:
@@ -92,8 +94,8 @@
 #' @importFrom ggplot2 annotate
 #' @importFrom rlang .data
 #' @importFrom tibble tibble
-#' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test cor_test
-#' @importFrom rstatix chisq_test doo add_significance adjust_pvalue
+#' @importFrom rstatix levene_test t_test wilcox_test kruskal_test dunn_test
+#' @importFrom rstatix chisq_test doo add_significance
 #' @importFrom lme4 lmer glmer
 #' @importFrom pbkrtest KRmodcomp
 #' @importFrom stats p.adjust shapiro.test wilcox.test median sd IQR qnorm lm residuals

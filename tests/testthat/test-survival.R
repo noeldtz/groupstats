@@ -114,3 +114,36 @@ test_that("event helpers", {
   u <- unscaled_hr(coef = log(2), ci_lower = 1.5, ci_upper = 3, sd = 2)
   expect_equal(u$HR_unscaled, sqrt(2))
 })
+
+test_that("uni_cph_num corrects within each value of p.adj.by", {
+  d <- sim_surv()
+  long <- rbind(cbind(to_long(d, c("x", "noise")), day = 0), cbind(to_long(d, c("x", "noise")), day = 7))
+  res <- suppressMessages(uni_cph_num(long, var_col = c("variable", "day"), val_col = "value",
+                                      time_col = "time", status_col = "event", p.adj.by = "day"))
+  for (dd in c(0, 7)) {
+    r <- res[res$day == dd, ]
+    expect_equal(r$p_adjusted_fdr, p.adjust(r[["p-value"]], "fdr"))
+  }
+})
+
+test_that("uni_logr_cat and uni_gray_cat leave out variables with too few events", {
+  d <- sim_surv()
+  long <- to_long(d, "grp")
+  few <- long[long$id <= 12, ]
+  few$variable <- "grp_small"
+  both <- rbind(long, few)
+  n_small <- sum(few$event == 1)
+  res <- suppressMessages(uni_logr_cat(both, var_col = "variable", val_col = "value", time_col = "time",
+                                       status_col = "event", min_events = n_small + 1))
+  expect_equal(as.character(unique(res$variable)), "grp")
+  expect_message(uni_logr_cat(both, var_col = "variable", val_col = "value", time_col = "time",
+                              status_col = "event", min_events = n_small + 1), "fewer than")
+  skip_if_not_installed("tidycmprsk")
+  expect_error(uni_gray_cat(both, var_col = "variable", val_col = "value", time_col = "time",
+                            status_col = "status", event_of_interest = NULL, min_events = 5), "event_of_interest")
+  n_small_rel <- sum(few$status == "relapse")
+  g <- suppressMessages(uni_gray_cat(both, var_col = "variable", val_col = "value", time_col = "time",
+                                     status_col = "status", event_of_interest = "relapse",
+                                     min_events = n_small_rel + 1))
+  expect_equal(as.character(unique(g$variable)), "grp")
+})

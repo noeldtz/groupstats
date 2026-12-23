@@ -576,3 +576,107 @@ plot_contingency_barplot <- function(data, cluster_col, outcome_col, color_palet
   if (!is.null(filename)) save_plot(filename, p, width_mm, height_mm, min_size = c(100, 120))
   invisible(p)
 }
+
+#' Combine saved plots into one figure (e.g. for a manuscript)
+#'
+#' Reads the plot objects that \code{\link{save_plot}} saves next to each image with
+#' \code{rds = TRUE} or \code{options(groupstats.save_rds = TRUE)} (figure.png -> figure.rds) and puts
+#' them side by side with patchwork, with panel letters. A Kaplan-Meier plot
+#' (ggsurvplot) keeps its risk table under the curve. The plots are combined as they
+#' were saved: axes, scales and legends are not aligned between them.
+#'
+#' Size: save_plot() (>= 0.12.0) keeps the size each image was saved at in the attribute
+#' groupstats_size of the .rds. Each column gets the width of its widest panel and each row
+#' the height of its tallest panel, so a boxplot with many groups gets more room than one
+#' with two. A panel without a saved size (an .rds from groupstats 0.11.0, or a plot object
+#' that was not saved) gets panel_width x panel_height.
+#'
+#' @param plots the images (.png, .pdf, ...) or their .rds files, or plot objects; the
+#'   order is the order of the panels. Stops when a .rds is missing (the image was saved
+#'   before groupstats 0.11.0, without the option, or not by groupstats).
+#' @param file optional image to save the figure in (save_plot(); with the rds option, also
+#'   the combined figure as .rds, with its size, so it can be a panel of a larger figure)
+#' @param ncol,nrow layout (patchwork::wrap_plots()); NULL = a near-square grid, filled by row
+#' @param tag_levels panel letters ("A" = A, B, C; "a"; NULL = none)
+#' @param collect_legends TRUE = identical legends shown once
+#' @param panel_width,panel_height size (mm) of a panel without a saved size
+#' @param width,height size of the figure in mm; NULL = the sum of the column widths / row
+#'   heights. Required with a patchwork `design` in `...`.
+#' @param ... passed to patchwork::wrap_plots() (e.g. byrow, design, or widths / heights to
+#'   replace the relative column widths / row heights taken from the saved sizes)
+#' @return the patchwork object (invisibly)
+#' @examples
+#' \dontrun{
+#'   save_plot("a.png", plot_a, rds = TRUE)
+#'   save_plot("b.png", plot_b, rds = TRUE)
+#'   combine_saved_plots(c("a.png", "b.png"), file = "figure_1.png", ncol = 2)
+#' }
+#' @export
+combine_saved_plots <- function(plots, file = NULL, ncol = NULL, nrow = NULL, tag_levels = "A",
+                                collect_legends = FALSE, panel_width = 120, panel_height = 120,
+                                width = NULL, height = NULL, ...) {
+  check_suggested("patchwork", "combine_saved_plots()")
+  if (is.character(plots)) {
+    rds_files <- paste0(tools::file_path_sans_ext(plots), ".rds")
+    missing_rds <- rds_files[!file.exists(rds_files)]
+    if (length(missing_rds) > 0) stop("combine_saved_plots: no saved plot object (.rds) for: ",
+                                      paste(missing_rds, collapse = ", "))
+    plots <- lapply(rds_files, readRDS)
+  }
+  if (inherits(plots, "gg") || inherits(plots, "ggsurvplot")) plots <- list(plots)
+  # size each plot was saved at (mm), or the default panel size
+  sizes <- vapply(plots, function(p) {
+    size <- attr(p, "groupstats_size")
+    if (is.null(size)) c(panel_width, panel_height) else unname(size)
+  }, numeric(2))
+  panels <- lapply(seq_along(plots), function(i) {
+    p <- plots[[i]]
+    if (inherits(p, "ggsurvplot")) {
+      if (is.null(p$table)) return(p$plot)
+      # curve and risk table as one panel (one letter)
+      return(patchwork::wrap_elements(full = patchwork::patchworkGrob(
+        patchwork::wrap_plots(p$plot, p$table, ncol = 1, heights = c(3, 1)))))
+    }
+    if (!inherits(p, "ggplot") && !inherits(p, "patchwork")) {
+      stop("combine_saved_plots: plot ", i, " is not a ggplot, patchwork or ggsurvplot (class: ",
+           paste(class(p), collapse = "/"), ")")
+    }
+    p
+  })
+  extra <- list(...)
+  if (!is.null(extra$design)) {
+    # a free layout: the panel positions are not known here
+    if (!is.null(file) && (is.null(width) || is.null(height))) {
+      stop("combine_saved_plots: give width and height when using a patchwork design")
+    }
+    col_widths <- row_heights <- NULL
+  } else {
+    # the grid patchwork uses when ncol / nrow are not given (as facet_wrap())
+    n <- length(panels)
+    if (is.null(ncol) && is.null(nrow)) ncol <- ceiling(sqrt(n))
+    if (is.null(ncol)) ncol <- ceiling(n / nrow)
+    if (is.null(nrow)) nrow <- ceiling(n / ncol)
+    if (ncol * nrow < n) stop("combine_saved_plots: ", n, " plots do not fit in ", nrow, " x ", ncol)
+    byrow <- if (is.null(extra$byrow)) TRUE else extra$byrow
+    idx <- seq_len(n) - 1
+    col <- if (byrow) idx %% ncol + 1 else idx %/% nrow + 1
+    row <- if (byrow) idx %/% ncol + 1 else idx %% nrow + 1
+    col_widths <- vapply(seq_len(ncol), function(j) max(c(0, sizes[1, col == j])), numeric(1))
+    row_heights <- vapply(seq_len(nrow), function(i) max(c(0, sizes[2, row == i])), numeric(1))
+    # an empty column / row (fewer plots than cells) gets the default size
+    col_widths[col_widths == 0] <- panel_width
+    row_heights[row_heights == 0] <- panel_height
+    if (is.null(extra$widths)) extra$widths <- col_widths
+    if (is.null(extra$heights)) extra$heights <- row_heights
+  }
+  figure <- do.call(patchwork::wrap_plots,
+                    c(list(panels, ncol = ncol, nrow = nrow,
+                           guides = if (collect_legends) "collect" else "auto"), extra)) +
+    patchwork::plot_annotation(tag_levels = tag_levels)
+  if (!is.null(file)) {
+    if (is.null(width)) width <- sum(col_widths)
+    if (is.null(height)) height <- sum(row_heights)
+    save_plot(file, figure, width = width, height = height)
+  }
+  invisible(figure)
+}

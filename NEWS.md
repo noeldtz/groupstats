@@ -1,3 +1,26 @@
+# groupstats 0.16.0
+
+* The `uni_*` functions (`uni_wilcox()`, `uni_binary_cat()`, `uni_cph_num()`, `uni_cph_cat()`,
+  `uni_logr_cat()`, `uni_gray_cat()`) have a new argument `p.adj.by`: one or more of the `var_col`
+  columns (e.g. `"target_day"`) to correct the p-values within, so each timepoint is corrected on
+  its own. The default (NULL) keeps one correction over all rows.
+* `uni_wilcox()` now also corrects the odds-ratio p-values: new columns
+  `p_adjusted_fdr (odds ratio)` and `p_fdr_symbol (odds ratio)` (named after `p.adj.method`).
+* `adjust_p_values()` takes the names of the raw and corrected p-value columns (`p_col`, `adj_col`)
+  and keeps the class of its input (data.frame, tibble or data.table). Existing calls are unchanged.
+* `calc_correlation()` has a new argument `min_obs` (default 3): a group with fewer complete pairs is
+  kept in the result with its n, but not tested. The result has a new column `n`, and `cor` is no
+  longer rounded to 2 decimals. It no longer uses rstatix::cor_test(); the columns are otherwise the
+  same.
+* `uni_logr_cat()` and `uni_gray_cat()` have a new argument `min_events`: variables with fewer events
+  of interest among their patients are not tested (with a message). The default (NULL) keeps all.
+* `uni_binary_cat()` no longer skips a variable silently when its Fisher test fails: the Monte Carlo
+  p-value is used only when the exact test does not fit in memory (now with a fixed seed), and any
+  other error stops the function, as in `calc_fisher()`.
+* New `combine_saved_plots()` (moved from the CART analysis pipeline; needs patchwork): combines
+  plots saved with `save_plot(rds = TRUE)` into one figure with panel letters, each column and row
+  as wide and tall as its largest panel was saved.
+
 # groupstats 0.15.0
 
 * New `calc_fisher()`: Fisher's exact test between two categorical columns for tables of any size
