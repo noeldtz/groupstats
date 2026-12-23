@@ -106,6 +106,12 @@ text_sizes <- function(grob) {
 #' @param width,height size of the file (mm); NULL = the size the plot needs, at least min_size.
 #' @param dpi resolution.
 #' @param min_size smallest width and height (mm) when they are calculated.
+#' @param rds TRUE = also save the ggplot object next to the file, with the extension .rds
+#'   (e.g. figure.png and figure.rds), to combine plots into a figure later (readRDS(), then
+#'   e.g. patchwork). Default: the option \code{groupstats.save_rds} (FALSE when not set), so
+#'   \code{options(groupstats.save_rds = TRUE)} turns it on for every plot of this package.
+#'   The .rds holds the data behind the plot, so store it like the data, not like the image.
+#'   ggplot objects may not load in another ggplot2 version.
 #' @return the file path (invisibly).
 #' @examples
 #' p <- ggplot2::ggplot(mtcars, ggplot2::aes(factor(carb), mpg)) + ggplot2::geom_boxplot()
@@ -113,7 +119,8 @@ text_sizes <- function(grob) {
 #' @export
 save_plot <- function(file, plot = ggplot2::last_plot(), width = NULL, height = NULL, dpi = 300,
                       panel_width = NULL, panel_height = NULL, mm_per_x = 12, mm_per_y = 6.35,
-                      min_size = c(80, 80)) {
+                      min_size = c(80, 80), rds = getOption("groupstats.save_rds", FALSE)) {
+  if (!(isTRUE(rds) || isFALSE(rds))) stop("`rds` must be TRUE or FALSE.")
   if (is.null(width) || is.null(height)) {
     size <- pmax(plot_size(plot, panel_width, panel_height, mm_per_x, mm_per_y), min_size)
     if (is.null(width)) width <- size[1]
@@ -121,6 +128,7 @@ save_plot <- function(file, plot = ggplot2::last_plot(), width = NULL, height = 
   }
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
   ggsave(file, plot = plot, width = width, height = height, units = "mm", dpi = dpi, limitsize = FALSE, bg = "white")
+  if (rds) saveRDS(plot, paste0(tools::file_path_sans_ext(file), ".rds"))
   invisible(file)
 }
 
@@ -365,7 +373,8 @@ plot_volcano <- function(results_df, var_col = "variable", val_col = "log2_fc", 
 #' d <- data.frame(population = rep(c("CD4", "CD8"), each = 20), dose = runif(40))
 #' d$expansion <- d$dose + rnorm(40, sd = 0.3)
 #' res <- calc_correlation(d, x_col = "dose", y_col = "expansion", grouping_cols = "population")
-#' print(plot_correlation(d, "dose", "expansion", facet_col = "population", stats = res))
+#' p <- plot_correlation(d, "dose", "expansion", facet_col = "population", stats = res)
+#' # print(p) draws it (not run in the check: the pdf device on Windows cannot draw the Greek rho)
 #' @export
 plot_correlation <- function(data, x_col, y_col, facet_col = NULL, stats = NULL, colour_col = NULL,
                              palette = NULL, line = c("lm", "none"), se = TRUE, digits = 2,

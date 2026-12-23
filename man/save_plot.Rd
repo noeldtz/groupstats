@@ -14,7 +14,8 @@ save_plot(
   panel_height = NULL,
   mm_per_x = 12,
   mm_per_y = 6.35,
-  min_size = c(80, 80)
+  min_size = c(80, 80),
+  rds = getOption("groupstats.save_rds", FALSE)
 )
 }
 \arguments{
@@ -32,6 +33,13 @@ category, or 100 x 80 mm for continuous axes. Panels are enlarged if a strip lab
 \item{mm_per_x, mm_per_y}{mm per category on a discrete x or y axis (as drawn: after coord_flip()).}
 
 \item{min_size}{smallest width and height (mm) when they are calculated.}
+
+\item{rds}{TRUE = also save the ggplot object next to the file, with the extension .rds
+(e.g. figure.png and figure.rds), to combine plots into a figure later (readRDS(), then
+e.g. patchwork). Default: the option \code{groupstats.save_rds} (FALSE when not set), so
+\code{options(groupstats.save_rds = TRUE)} turns it on for every plot of this package.
+The .rds holds the data behind the plot, so store it like the data, not like the image.
+ggplot objects may not load in another ggplot2 version.}
 }
 \value{
 the file path (invisibly).

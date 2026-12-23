@@ -1,3 +1,15 @@
+# groupstats 0.11.0
+
+* `save_plot()` has a new argument `rds`: TRUE also saves the ggplot object next to the image,
+  with the extension `.rds` (`figure.png` and `figure.rds`), so plots can be combined into one
+  figure later. The default is the option `groupstats.save_rds` (FALSE when not set), so
+  `options(groupstats.save_rds = TRUE)` turns it on for every plot the package saves, including
+  the Kaplan-Meier and cumulative incidence curves of `plot_km_model()` and
+  `plot_cuminc_model()`. The heatmaps (ComplexHeatmap) are not saved as `.rds`. Nothing changes
+  without the option.
+* The example of `plot_correlation()` no longer prints the plot, which failed in `R CMD check`
+  on Windows (the pdf device cannot draw the Greek rho).
+
 # groupstats 0.10.1
 
 * `filter_auc_window()` no longer fails with "Column types must be consistent for each group"

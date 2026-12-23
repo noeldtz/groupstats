@@ -75,5 +75,6 @@ set.seed(1)
 d <- data.frame(population = rep(c("CD4", "CD8"), each = 20), dose = runif(40))
 d$expansion <- d$dose + rnorm(40, sd = 0.3)
 res <- calc_correlation(d, x_col = "dose", y_col = "expansion", grouping_cols = "population")
-print(plot_correlation(d, "dose", "expansion", facet_col = "population", stats = res))
+p <- plot_correlation(d, "dose", "expansion", facet_col = "population", stats = res)
+# print(p) draws it (not run in the check: the pdf device on Windows cannot draw the Greek rho)
 }

@@ -8,16 +8,21 @@
 #' @param p ggsurvplot or ggsurvfit object
 #' @param file file path
 #' @param width,height size in mm
+#' @param rds TRUE = also save the plot object next to the file as .rds (as in save_plot();
+#'   default: the option groupstats.save_rds)
 #' @noRd
-save_curve <- function(p, file, width, height) {
+save_curve <- function(p, file, width, height, rds = getOption("groupstats.save_rds", FALSE)) {
+  if (!(isTRUE(rds) || isFALSE(rds))) stop("`rds` must be TRUE or FALSE.")
   ext <- tolower(tools::file_ext(file))
   if (ext %in% c("png", "jpg", "jpeg")) {
     png(file, width = width, height = height, res = 300, units = "mm")
   } else {
-    pdf(if (ext == "pdf") file else paste0(file, ".pdf"), width = width / 25.4, height = height / 25.4)
+    file <- if (ext == "pdf") file else paste0(file, ".pdf")
+    pdf(file, width = width / 25.4, height = height / 25.4)
   }
   on.exit(dev.off())
   print(p)
+  if (rds) saveRDS(p, paste0(tools::file_path_sans_ext(file), ".rds"))
 }
 
 #' Kaplan-Meier plot, optionally stratified, with log-rank p-value

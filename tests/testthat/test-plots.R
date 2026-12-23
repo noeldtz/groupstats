@@ -72,6 +72,23 @@ test_that("the size of a plot follows from its content, unless it is given", {
   expect_equal(size(one, width = 200)[1], 200, tolerance = 0.01)
 })
 
+test_that("save_plot() also saves the plot object as .rds when asked, or by the option", {
+  dir <- tempfile()
+  on.exit(unlink(dir, recursive = TRUE))
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(factor(carb), mpg)) + ggplot2::geom_boxplot()
+  save_plot(file.path(dir, "no.png"), p)
+  expect_false(file.exists(file.path(dir, "no.rds")))
+  save_plot(file.path(dir, "yes.png"), p, rds = TRUE)
+  expect_true(file.exists(file.path(dir, "yes.png")))
+  expect_equal(ggplot2::layer_data(readRDS(file.path(dir, "yes.rds"))), ggplot2::layer_data(p))
+  old <- options(groupstats.save_rds = TRUE)
+  on.exit(options(old), add = TRUE)
+  plot_forest(data.frame(v = "a", or = 2, lo = 1, hi = 4), "v", "or", "lo", "hi",
+              filename = file.path(dir, "forest.png"))
+  expect_true(file.exists(file.path(dir, "forest.rds")))
+  expect_error(save_plot(file.path(dir, "x.png"), p, rds = "yes"), "TRUE or FALSE")
+})
+
 test_that("calculating the size leaves the open graphics device as it was", {
   grDevices::pdf(NULL)
   mine <- grDevices::dev.cur()

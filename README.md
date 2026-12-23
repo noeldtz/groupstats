@@ -69,6 +69,11 @@ plot_group_boxplot(pop_stats, x_col = "timepoint", y_col = "percentage", facet_c
 
 `save_plot()` saves any other ggplot in the size it needs (mm), from the number of categories and
 panels and the size of the labels and legend; the plots above use it too.
+With `rds = TRUE`, or `options(groupstats.save_rds = TRUE)` for every plot of the package
+(including the Kaplan-Meier and cumulative incidence curves, not the heatmaps), it also saves the
+plot object next to the image (`figure.png` and `figure.rds`), to combine plots into one figure
+later with `readRDS()` and e.g. patchwork. The `.rds` contains the data behind the plot, so store
+it like that data; it may not load in another ggplot2 version.
 
 For other plots, `add_bracket_positions()` adds the bracket positions
 (`xmin`, `xmax`, `y.position`, `label`) for a plot of the same data, ready for
