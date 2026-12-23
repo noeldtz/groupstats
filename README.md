@@ -28,7 +28,7 @@ using the same version of the tests. `packageVersion("groupstats")` and
 | 2 groups, continuous     | `uni_wilcox`, `calc_ttest`           | `uni_wilcox` / `calc_ttest` (`paired = TRUE`) |
 | ≥3 groups, continuous    | `calc_kruskal`, `calc_anova`         | `calc_friedman`, `calc_lmm`                |
 | ordered groups (trend)   | `calc_jonckheere` (continuous), `calc_prop_trend` (binary) |                      |
-| categorical              | `uni_binary_cat` (Fisher, 2 groups), `calc_chisq` | `calc_mcnemar` (binary, 2 levels) |
+| categorical              | `uni_binary_cat` (Fisher, 2 groups), `calc_fisher` (any table), `calc_chisq` | `calc_mcnemar` (binary, 2 levels) |
 | counts, repeated         |                                      | `calc_glmm`                                |
 | correlation              | `calc_correlation`, `calc_cor_matrix` |                                           |
 | time to event            | see [Survival](#survival)            |                                            |

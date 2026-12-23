@@ -151,3 +151,30 @@ test_that("correlations", {
   cc <- calc_correlation(w, x_col = "a", y_col = "b")
   expect_equal(nrow(cc), 1)
 })
+
+test_that("calc_fisher gives the exact test, per group, and stops on a single level", {
+  d <- data.frame(cluster = rep(c("1", "2", "3"), each = 10),
+                  sample_type = rep(c("PB", "BM", "BM", "PB", "BM"), 6),
+                  set = rep(c("a", "b"), 15))
+  res <- calc_fisher(d, x_col = "cluster", y_col = "sample_type")
+  expect_equal(res$p, stats::fisher.test(table(d$cluster, d$sample_type))$p.value)
+  expect_equal(res$test, "Fisher's exact")
+  expect_true(is.na(res$odds_ratio))
+  two <- calc_fisher(d[d$cluster != "3", ], x_col = "cluster", y_col = "sample_type")
+  expect_true(is.finite(two$odds_ratio) && two$conf.low < two$conf.high)
+  per_set <- calc_fisher(d, x_col = "cluster", y_col = "sample_type", grouping_cols = "set", p.adj.scope = "all")
+  expect_equal(nrow(per_set), 2)
+  expect_equal(per_set$p.adj, p.adjust(per_set$p, "fdr"))
+  expect_error(calc_fisher(d[d$cluster == "1", ], x_col = "cluster", y_col = "sample_type"), "at least 2 levels")
+  expect_error(calc_fisher(d, x_col = "cluster", y_col = "nope"), "no column")
+})
+
+test_that("calc_fisher simulates with a fixed seed when the exact test does not fit, and keeps the session's random state", {
+  set.seed(42); before <- runif(1); set.seed(42)
+  d <- data.frame(x = rep(LETTERS[1:6], each = 40), y = rep(letters[1:6], 40))
+  r1 <- calc_fisher(d, x_col = "x", y_col = "y", workspace = 2e5, B = 2000)
+  expect_equal(runif(1), before)   # the session's random numbers are unchanged
+  r2 <- calc_fisher(d, x_col = "x", y_col = "y", workspace = 2e5, B = 2000)
+  expect_equal(r1$test, "Fisher's exact (Monte Carlo p)")
+  expect_equal(r1$p, r2$p)
+})

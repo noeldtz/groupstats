@@ -1446,3 +1446,90 @@ calc_chisq <- function(data,
   
   return(stat_data)
 }
+
+#' Fisher's exact test between two categorical columns, for tables of any size
+#'
+#' Per grouping_cols combination: Fisher's exact test of x_col by y_col (e.g. cluster by sample
+#' type). Each row of `data` must be an independent observation, e.g. one row per patient or
+#' sample (see \code{\link{calc_chisq}} on pseudoreplication). Rows with a missing x_col or y_col
+#' are left out. Better than \code{calc_chisq} for small counts.
+#'
+#' The exact p-value is used whenever it can be computed. Only for a large table whose exact test
+#' does not fit in \code{workspace} (stats::fisher.test reports a FEXACT / LDKEY / LDSTP error) is
+#' the p-value simulated (Monte Carlo, \code{B} tables), with \code{seed}, so it is the same on every
+#' run; the random number state of the session is restored afterwards. The \code{test} column says
+#' which one was used. Any other error stops the function.
+#'
+#' @param data          data frame with one row per independent observation.
+#' @param x_col,y_col   the two categorical columns.
+#' @param grouping_cols optional columns to run the test separately for.
+#' @param workspace     workspace of the exact test (stats::fisher.test).
+#' @param B             number of simulated tables when the exact test does not fit in workspace.
+#' @param seed          random seed of the simulated p-value.
+#' @param p.adj.method,p.adj.scope multiple-testing correction, see \link{groupstats}.
+#' @return one row per group: n, n_x_levels, n_y_levels, test ("Fisher's exact" or
+#'         "Fisher's exact (Monte Carlo p)"), p, and for a 2 x 2 table the odds ratio with its 95\%
+#'         confidence interval (odds_ratio, conf.low, conf.high: the odds of the first level of y_col
+#'         in the first level of x_col relative to the second level of x_col, as stats::fisher.test
+#'         reports them for table(x_col, y_col); NA for larger tables), p.adj and p.adj.signif.
+#'         Stops when x_col or y_col has fewer than 2 levels in a group.
+#' @examples
+#' d <- data.frame(cluster = rep(c("1", "2", "3"), each = 10),
+#'                 sample_type = rep(c("PB", "BM", "BM", "PB", "BM"), 6))
+#' calc_fisher(d, x_col = "cluster", y_col = "sample_type")
+#' @export
+calc_fisher <- function(data,
+                        x_col,
+                        y_col,
+                        grouping_cols = NULL,
+                        workspace = 2e7,
+                        B = 1e5,
+                        seed = 1,
+                        p.adj.method = "fdr",
+                        p.adj.scope = "all") { # "all" or "group", see adjust_p_values()
+  missing_cols <- setdiff(c(x_col, y_col, grouping_cols), names(data))
+  if (length(missing_cols) > 0) stop("data has no column(s): ", paste(missing_cols, collapse = ", "), call. = FALSE)
+  data <- as.data.frame(data)
+  data <- data[!is.na(data[[x_col]]) & !is.na(data[[y_col]]), , drop = FALSE]
+  if (nrow(data) == 0) stop("No rows with a value for both ", x_col, " and ", y_col, ".", call. = FALSE)
+
+  groups <- if (length(grouping_cols) > 0) split(data, data[grouping_cols], drop = TRUE, sep = "\r") else list(data)
+  stat_data <- dplyr::bind_rows(lapply(groups, function(d) {
+    tab <- table(droplevels(as.factor(d[[x_col]])), droplevels(as.factor(d[[y_col]])))
+    where <- if (length(grouping_cols) > 0) paste0(" in group ", paste(d[1, grouping_cols], collapse = " / ")) else ""
+    if (nrow(tab) < 2 || ncol(tab) < 2) {
+      stop("calc_fisher: ", x_col, " and ", y_col, " need at least 2 levels each", where, ".", call. = FALSE)
+    }
+    test <- "Fisher's exact"
+    ft <- tryCatch(stats::fisher.test(tab, workspace = workspace), error = function(e) {
+      if (!grepl("FEXACT|LDKEY|LDSTP", conditionMessage(e))) stop(e)
+      NULL   # the exact test does not fit in workspace: simulated p-value below
+    })
+    if (is.null(ft)) {
+      test <- "Fisher's exact (Monte Carlo p)"
+      ft <- with_seed(seed, stats::fisher.test(tab, simulate.p.value = TRUE, B = B))
+    }
+    two_by_two <- all(dim(tab) == 2)
+    row <- data.frame(n = sum(tab), n_x_levels = nrow(tab), n_y_levels = ncol(tab), test = test, p = ft$p.value,
+                      odds_ratio = if (two_by_two) unname(ft$estimate) else NA_real_,
+                      conf.low = if (two_by_two) ft$conf.int[1] else NA_real_,
+                      conf.high = if (two_by_two) ft$conf.int[2] else NA_real_)
+    if (length(grouping_cols) > 0) row <- cbind(d[1, grouping_cols, drop = FALSE], row, row.names = NULL)
+    row
+  }))
+
+  tibble::as_tibble(stat_data) %>%
+    adjust_p_values(p.adj.method, p.adj.scope, grouping_cols) %>%
+    add_significance("p.adj")
+}
+
+#' Evaluate an expression with a fixed random seed and restore the session's random state
+#' @noRd
+with_seed <- function(seed, expr) {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  old_seed <- if (had_seed) get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  on.exit(if (had_seed) assign(".Random.seed", old_seed, envir = globalenv())
+          else rm(".Random.seed", envir = globalenv()))
+  set.seed(seed)
+  expr
+}

@@ -13,7 +13,7 @@
 #'   ordered groups (trend) calc_jonckheere (continuous),
 #'                          calc_prop_trend (binary)
 #'   categorical            uni_binary_cat (Fisher, 2 groups), calc_mcnemar (binary, 2 levels)
-#'                          calc_chisq
+#'                          calc_fisher (any table), calc_chisq
 #'   correlation            calc_correlation, calc_cor_matrix
 #'
 #'   calc_ttest       two or more groups, pairwise t-tests (Welch; paired possible)
@@ -36,6 +36,9 @@
 #'   calc_correlation correlation between two numeric columns
 #'   calc_cor_matrix  correlation matrix (every pair of variables) as a table with p-values
 #'   calc_chisq       chi-square test between two categorical columns (independent rows only!)
+#'   calc_fisher      Fisher's exact test between two categorical columns, any table size
+#'                    (independent rows only); seeded Monte Carlo p only when the exact test
+#'                    does not fit in memory
 #' }
 #'
 #' @section Arguments shared by most calc_* functions:

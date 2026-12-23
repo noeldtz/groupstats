@@ -1,3 +1,12 @@
+# groupstats 0.15.0
+
+* New `calc_fisher()`: Fisher's exact test between two categorical columns for tables of any size
+  (e.g. cluster by sample type), optionally per group, with corrected p-values and, for a 2 x 2
+  table, the odds ratio and its confidence interval. The exact p-value is used whenever it can be
+  computed; only when the exact test does not fit in `workspace` is the p-value simulated, with a
+  fixed `seed` (the session's random state is restored), so results are the same on every run.
+  The `test` column says which was used. It stops when a column has fewer than 2 levels.
+
 # groupstats 0.14.0
 
 * New option `groupstats.theme`: a complete ggplot2 theme (e.g.
